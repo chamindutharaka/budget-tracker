@@ -46,13 +46,16 @@ $used = $limit ? (int) $budget['spent'] / $limit * 100 : 0;
     <?php endif; ?>
 </section>
 
-<?php if ($accounts || $ridesProfit !== null || $bookings): ?>
+<?php if ($accounts || $ridesProfit !== null || $bookings || $goals): ?>
     <section class="sec">
         <div class="sec-head"><h2>Your money elsewhere</h2></div>
         <div class="pair">
             <?php if ($accounts): ?>
                 <a class="fig" href="<?= e(url('/accounts')) ?>"><span>You owe</span><strong><?= e(money($accTotals['owe'], false)) ?></strong></a>
                 <a class="fig" href="<?= e(url('/accounts')) ?>"><span>Owed to you</span><strong><?= e(money($accTotals['owed'], false)) ?></strong></a>
+            <?php endif; ?>
+            <?php if ($goals): ?>
+                <a class="fig" href="<?= e(url('/goals')) ?>"><span>Savings</span><strong><?= e(money(array_sum(array_column($goals, 'saved')), false)) ?></strong></a>
             <?php endif; ?>
             <?php if ($ridesProfit !== null): ?>
                 <a class="fig" href="<?= e(url('/rides')) ?>"><span>Rides, <?= e(date('M')) ?></span><strong><?= e(money((int) $ridesProfit, false)) ?></strong></a>

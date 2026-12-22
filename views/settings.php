@@ -2,6 +2,11 @@
 <header class="head"><h1>Settings</h1></header>
 
 <section class="sec">
+    <div class="sec-head"><h2>Light or dark</h2></div>
+    <?php $return = '/settings'; include ROOT . '/views/_theme.php'; ?>
+</section>
+
+<section class="sec">
     <div class="sec-head"><h2>Your data</h2></div>
     <?php if ($stats['in_app_dir']): ?><p class="card neg">Your records are stored inside the app folder. A git deploy could delete them. Download a backup and move them to a planner-data folder before the next update.</p><?php endif; ?>
     <div class="card form">
@@ -9,7 +14,7 @@
         <p class="hint">Stored in <code><?= e($stats['data_dir']) ?></code><?= $stats['in_app_dir'] ? ', inside the app folder.' : ', separate from the code, safe from git deploys.' ?> <?= (int) $stats['tasks'] ?> tasks, <?= (int) $stats['transactions'] ?> money entries, <?= e(number_format($stats['db_size'] / 1024)) ?> KB. To restore, upload a backup there as <code>app.db</code>.</p>
     </div>
     <ul class="list">
-        <?php foreach (['transactions' => 'Money', 'tasks' => 'Tasks', 'accounts' => 'Loans and accounts', 'rides' => 'Rides', 'camping' => 'Camping'] as $type => $label): ?>
+        <?php foreach (['transactions' => 'Money', 'tasks' => 'Tasks', 'accounts' => 'Loans and accounts', 'rides' => 'Rides', 'camping' => 'Camping', 'bills' => 'Bill payments', 'goals' => 'Savings'] as $type => $label): ?>
             <li><a class="row" href="<?= e(url('/export?type=' . $type)) ?>"><span class="row-main"><span class="t"><?= e($label) ?></span></span><span class="s">Excel file (CSV)</span><?= icon('down') ?></a></li>
         <?php endforeach; ?>
     </ul>

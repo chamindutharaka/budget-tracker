@@ -1,6 +1,8 @@
 <header class="head"><h1>More</h1></header>
+<?php $return = '/more'; include ROOT . '/views/_theme.php'; ?>
 <ul class="list">
     <?php foreach ([
+        ['/bills', 'Bills', 'Rent, electricity, salary and more', 'bills'], ['/goals', 'Savings goals', 'What you are saving for', 'goals'],
         ['/accounts', 'Loans & accounts', 'Loans, friends, gold, cards, investments', 'accounts'], ['/camping', 'Camping', 'Bookings, payments and costs', 'camping'],
         ['/rides', 'Rides', 'Uber and PickMe profit', 'rides'], ['/budgets', 'Budgets', 'Monthly limits and categories', 'budgets'],
         ['/settings', 'Settings', 'Password, currency and backup', 'settings'],

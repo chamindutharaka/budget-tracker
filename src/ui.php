@@ -12,6 +12,12 @@ function icon(string $name): string
         'accounts' => 'M4 10h16M6 10v7M10 10v7M14 10v7M18 10v7M4 20h16M12 4l8 6H4z',
         'rides'    => 'M5 17v2M19 17v2M4 17v-4l2-6.500h12L20 13v4zM4 13h16M7.500 15h.01M16.500 15h.01',
         'camping'  => 'M12 5L3 20h18zM12 5l-1.500-2.500M12 5l1.500-2.500M12 12l-4 8M12 12l4 8',
+        'bills'    => 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+        'goals'    => 'M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l8-8M17 4v3h3',
+        'search'   => 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4 4',
+        'sun'      => 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19',
+        'moon'     => 'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z',
+        'auto'     => 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18M12 8l5-2M12 12h9M12 16l5 2',
         'settings' => 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
         'more'     => 'M5 7h14M5 12h14M5 17h14',
         'plus'     => 'M12 5v14M5 12h14',
@@ -26,6 +32,22 @@ function icon(string $name): string
         'check'    => 'M5 12.500l4.500 4.500L19 7.500',
     ];
     return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="' . ($paths[$name] ?? '') . '"/></svg>';
+}
+
+/** Chosen look: auto (follows the phone), light or dark. Kept per device in a cookie. */
+function theme(): string
+{
+    $t = $_COOKIE['planner_theme'] ?? '';
+    return in_array($t, ['light', 'dark'], true) ? $t : 'auto';
+}
+
+function set_theme(string $theme): void
+{
+    $keep = in_array($theme, ['light', 'dark'], true);
+    setcookie('planner_theme', $keep ? $theme : '', [
+        'expires' => $keep ? time() + 60 * 60 * 24 * 365 : 1, 'path' => (config('base_path') ?: '') . '/',
+        'secure' => is_https(), 'httponly' => true, 'samesite' => 'Lax',
+    ]);
 }
 
 /** Asset URL that changes when the file does, so phones never show an old design. */
@@ -75,8 +97,8 @@ function categories_by_use(string $type): array
     )->fetchAll();
 }
 
-/** One date-ordered list of payments due and camps starting soon. */
-function coming_up(array $dues, array $bookings, int $days): array
+/** One date-ordered list of payments due, bills and camps starting soon. */
+function coming_up(array $dues, array $bookings, int $days, array $bills = []): array
 {
     $items = [];
     foreach ($dues as $d) {
@@ -86,6 +108,14 @@ function coming_up(array $dues, array $bookings, int $days): array
         ];
     }
     $limit = date('Y-m-d', strtotime("+$days days"));
+    foreach ($bills as $b) {
+        if ($b['next_due'] <= $limit) {
+            $items[] = [
+                'date' => $b['next_due'], 'overdue' => $b['next_due'] < today(), 'title' => $b['name'], 'what' => $b['type'] === 'income' ? 'To receive' : 'Bill',
+                'amount' => (int) $b['amount_cents'], 'in' => $b['type'] === 'income', 'href' => '/bills?pay=' . (int) $b['id'],
+            ];
+        }
+    }
     foreach ($bookings as $b) {
         if ($b['is_cancelled'] || $b['start_date'] > $limit || ($b['end_date'] < today() && $b['due'] <= 0)) {
             continue;

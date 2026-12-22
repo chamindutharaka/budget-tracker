@@ -18,6 +18,10 @@ It's built for phones first, and it's plain PHP 8 with a single SQLite file, so 
   - Due and overdue payments appear on the dashboard, and any entry can also be copied into Money
 - **Rides:** Uber / PickMe days with earnings, commission, fuel and costs, real profit, and profit per hour and per km
 - **Camping:** bookings with dates, price, advance and balance to collect, costs per booking, general business costs, and monthly profit. Advances always go into Money; other payments and costs do unless you untick it
+- **Bills:** things that repeat weekly, monthly or yearly (rent, electricity, salary), reminders on Home a week ahead, and one tap to record them in Money
+- **Savings goals:** a target, an optional date, progress, and how much to put aside each month
+- **Search:** find money entries and tasks from any month, with totals
+- **Light or dark:** Auto, Light or Dark in More and Settings, remembered on each device
 - **Settings:** change your password and currency label, CSV export, and a one-click full database backup
 - **Phone-friendly:** bottom tab bar, dark mode, and you can add it to your home screen
 - **Security:** hashed passwords, CSRF protection, a lockout after 5 failed logins, and a private database folder
@@ -125,7 +129,5 @@ docker run --rm -p 8088:80 -v "$PWD":/var/www/html php:8.3-apache \
 Then open http://localhost:8088.
 
 ## Ideas for later
-- Savings goals
-- Recurring bills that are logged automatically
 - Offline support (service worker)
 - Multiple users (the data is already separated per user; it just needs a sign-up page)

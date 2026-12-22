@@ -8,8 +8,9 @@
     --r: 20px; --r-s: 13px;
     color-scheme: light;
 }
+/* Same colours twice: the phone is dark, or Dark was chosen in More. */
 @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme=light]) {
         --bg: #0f1115; --surface: #191c23; --fill: #272b35; --line: #262a34;
         --text: #f2f4f8; --muted: #9ba4b5;
         --accent: #93a5ff; --on-accent: #10131c; --accent-soft: #242b4a;
@@ -17,6 +18,14 @@
         --shade: rgba(0, 0, 0, .6);
         color-scheme: dark;
     }
+}
+:root[data-theme=dark] {
+    --bg: #0f1115; --surface: #191c23; --fill: #272b35; --line: #262a34;
+    --text: #f2f4f8; --muted: #9ba4b5;
+    --accent: #93a5ff; --on-accent: #10131c; --accent-soft: #242b4a;
+    --pos: #55cf9f; --neg: #ff8d84; --warn: #f1b650;
+    --shade: rgba(0, 0, 0, .6);
+    color-scheme: dark;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { -webkit-text-size-adjust: 100%; }
@@ -91,6 +100,7 @@ a.row:active, button.row:active { background: var(--fill); }
 .btn:active { opacity: .8; }
 .btn-primary { background: var(--accent); color: var(--on-accent); }
 .btn-danger { background: none; color: var(--neg); }
+.btn-sm { min-height: 44px; padding: .4rem .9rem; font-size: .92rem; margin-right: 1rem; flex: none; }
 .btn-block { width: 100%; }
 .actions { display: flex; gap: .6rem; } .actions > * { flex: 1; } .actions form { display: flex; } .actions form .btn { flex: 1; }
 .round { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--fill); color: var(--text); display: grid; place-items: center; flex: none; }
@@ -119,6 +129,7 @@ input.amount { font-size: 2rem; font-weight: 700; letter-spacing: -.02em; min-he
 .form .check { flex-direction: row; align-items: center; gap: .7rem; min-height: 44px; font-size: .95rem; color: var(--text); font-weight: 450; }
 .check input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; margin: 0; }
 .with-btn { display: flex; gap: .5rem; } .with-btn .btn { flex: none; } .with-btn select { width: auto; flex: none; }
+.search input { background: var(--surface); }
 .hint { color: var(--muted); font-size: .85rem; } .hint.error { color: var(--neg); }
 details.extra summary { cursor: pointer; color: var(--accent); font-weight: 550; min-height: 44px; display: flex; align-items: center; list-style: none; }
 details.extra summary::-webkit-details-marker { display: none; }
@@ -128,10 +139,12 @@ details.extra[open] summary { margin-bottom: .3rem; } details.extra .form { gap:
 .seg { display: flex; background: var(--bg); border-radius: var(--r-s); padding: 4px; }
 .seg label, .seg a { flex: 1; display: block; }
 .seg input, .chips input { position: absolute; opacity: 0; pointer-events: none; }
-.seg span, .seg a { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 40px; padding: .3rem .5rem; border-radius: 10px; color: var(--muted); font-size: .92rem; font-weight: 600; line-height: 1.15; cursor: pointer; }
-.seg input:checked + span, .seg a.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(20, 23, 31, .12); }
+.seg button { flex: 1; background: none; border: 0; }
+.seg .icon { width: 18px; height: 18px; margin-right: .4rem; }
+.seg span, .seg a, .seg button { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 40px; padding: .3rem .5rem; border-radius: 10px; color: var(--muted); font-size: .92rem; font-weight: 600; line-height: 1.15; cursor: pointer; }
+.seg input:checked + span, .seg a.active, .seg button[aria-pressed=true] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(20, 23, 31, .12); }
 .seg input:focus-visible + span, .chips input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
-.page > .seg, .sec > .seg { background: var(--fill); }
+.page > .seg, .sec > .seg, .page > form > .seg, .sec > form > .seg { background: var(--fill); }
 .chips { display: flex; flex-wrap: wrap; gap: .5rem; }
 .form .chips label { display: block; }
 .chips span { display: flex; align-items: center; gap: .45rem; min-height: 42px; padding: .4rem .85rem; border-radius: 99px; background: var(--bg); color: var(--text); font-size: .92rem; font-weight: 500; cursor: pointer; border: 1.5px solid transparent; }

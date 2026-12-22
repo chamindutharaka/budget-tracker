@@ -41,6 +41,7 @@ function config(string $key)
 
 require __DIR__ . '/accounts.php';
 require __DIR__ . '/camping.php';
+require __DIR__ . '/bills.php';
 require __DIR__ . '/ui.php';
 
 /* ---------------------------------------------------------------- database */
@@ -75,6 +76,7 @@ function migrate(PDO $pdo): void
         2 => 'migrations/002_accounts.sql',
         3 => 'migrations/003_friends_rides.sql',
         4 => 'migrations/004_camping.sql',
+        5 => 'migrations/005_bills_goals.sql',
     ];
     $latest = max(array_keys($steps));
     $version = (int) $pdo->query('PRAGMA user_version')->fetchColumn();

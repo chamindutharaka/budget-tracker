@@ -9,7 +9,10 @@ foreach ($trend as $t) { $trendMax = max($trendMax, $t['income'], $t['expense'])
 ?>
 <header class="head">
     <h1>Money</h1>
-    <button type="button" class="round accent" data-sheet="tx-sheet" aria-label="Add income or expense"><?= icon('plus') ?></button>
+    <div class="head-start">
+        <a class="round" href="<?= e(url('/search')) ?>" aria-label="Search"><?= icon('search') ?></a>
+        <button type="button" class="round accent" data-sheet="tx-sheet" aria-label="Add income or expense"><?= icon('plus') ?></button>
+    </div>
 </header>
 <?= month_nav('/money', $month) ?>
 

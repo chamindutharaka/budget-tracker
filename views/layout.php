@@ -1,8 +1,8 @@
 <?php
 $current = '/' . trim(substr(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/', strlen(config('base_path') ?: '')), '/');
-$section = ['/account' => '/accounts', '/camp' => '/camping'][$current] ?? $current;
+$section = ['/account' => '/accounts', '/goal' => '/goals', '/search' => '/money', '/camp' => '/camping'][$current] ?? $current;
 $links = [
-    '/' => ['Home', 'home'], '/money' => ['Money', 'money'], '/tasks' => ['Tasks', 'tasks'], '/budgets' => ['Budgets', 'budgets'],
+    '/' => ['Home', 'home'], '/money' => ['Money', 'money'], '/tasks' => ['Tasks', 'tasks'], '/budgets' => ['Budgets', 'budgets'], '/bills' => ['Bills', 'bills'], '/goals' => ['Savings goals', 'goals'],
     '/accounts' => ['Loans & accounts', 'accounts'], '/rides' => ['Rides', 'rides'], '/camping' => ['Camping', 'camping'], '/settings' => ['Settings', 'settings'],
 ];
 $inTabs = ['/', '/money', '/tasks'];
@@ -10,13 +10,17 @@ $tab = function (string $href, string $label, string $icon, bool $active): strin
     return '<a href="' . e(url($href)) . '"' . ($active ? ' class="active" aria-current="page"' : '') . '>' . icon($icon) . '<span>' . e($label) . '</span></a>';
 };
 ?><!doctype html>
-<html lang="en">
+<html lang="en"<?= theme() === 'auto' ? '' : ' data-theme="' . theme() . '"' ?>>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title><?= e($pageTitle ? $pageTitle . ' · ' . config('app_name') : config('app_name')) ?></title>
-    <meta name="theme-color" content="#f4f5f8" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)">
+    <?php if (theme() === 'auto'): ?>
+        <meta name="theme-color" content="#f4f5f8" media="(prefers-color-scheme: light)">
+        <meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)">
+    <?php else: ?>
+        <meta name="theme-color" content="<?= theme() === 'dark' ? '#0f1115' : '#f4f5f8' ?>">
+    <?php endif; ?>
     <meta name="robots" content="noindex, nofollow">
     <link rel="icon" href="<?= e(asset('icon.svg')) ?>" type="image/svg+xml">
     <link rel="apple-touch-icon" href="<?= e(asset('icon-180.png')) ?>">
@@ -52,6 +56,7 @@ $tab = function (string $href, string $label, string $icon, bool $active): strin
             <?php foreach ([
                 ['/money?add=expense', 'Expense', 'up'], ['/money?add=income', 'Income', 'down'], ['/tasks?add=1', 'Task', 'tasks'],
                 ['/rides?add=1', 'Ride day', 'rides'], ['/camping?add=1', 'Camp booking', 'camping'], ['/accounts?add=1', 'Loan or card', 'accounts'],
+                ['/bills?add=1', 'Regular bill', 'bills'], ['/goals?add=1', 'Savings goal', 'goals'],
             ] as [$href, $label, $ic]): ?>
                 <a href="<?= e(url($href)) ?>"><?= icon($ic) ?><span><?= e($label) ?></span></a>
             <?php endforeach; ?>

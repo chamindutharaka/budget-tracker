@@ -53,8 +53,9 @@ $recent = q(
 $accounts = load_accounts(false);
 $accTotals = account_totals($accounts);
 $bookings = load_bookings();
-$coming = coming_up(upcoming_dues($accounts, 7), $bookings, 7);
+$coming = coming_up(upcoming_dues($accounts, 7), $bookings, 7, load_bills());
+$goals = load_goals();
 $ridesProfit = q('SELECT SUM(fares_cents - commission_cents - fuel_cents - other_cents) FROM rides WHERE user_id = ? AND substr(ride_date, 1, 7) = ?', [uid(), $month])->fetchColumn();
 $camp = camp_month($month);
 
-render('dashboard', compact('tasks', 'doneToday', 'totals', 'budget', 'recent', 'accounts', 'accTotals', 'coming', 'ridesProfit', 'camp', 'bookings'), 'Home');
+render('dashboard', compact('tasks', 'doneToday', 'totals', 'budget', 'recent', 'accounts', 'accTotals', 'coming', 'ridesProfit', 'camp', 'bookings', 'goals'), 'Home');

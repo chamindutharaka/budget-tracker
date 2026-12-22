@@ -85,6 +85,26 @@ if ($type === 'camping') {
     send_csv("camping-$stamp.csv", ['Date', 'Customer', 'Trip / gear', 'Camp date', 'Type', 'For', 'Amount', 'Note'], $rows);
 }
 
+if ($type === 'bills') {
+    $rows = q(
+        "SELECT p.paid_date, b.name, p.due_date, CASE b.type WHEN 'income' THEN 'Received' ELSE 'Paid' END, printf('%.2f', p.amount_cents / 100.0)
+         FROM bill_payments p JOIN bills b ON b.id = p.bill_id WHERE p.user_id = ? ORDER BY p.paid_date, p.id",
+        [uid()]
+    );
+    $rows->setFetchMode(PDO::FETCH_NUM);
+    send_csv("bills-$stamp.csv", ['Date', 'Bill', 'Due', 'Type', 'Amount'], $rows);
+}
+
+if ($type === 'goals') {
+    $rows = q(
+        "SELECT e.entry_date, g.name, CASE e.kind WHEN 'add' THEN 'Added' ELSE 'Taken out' END, printf('%.2f', e.amount_cents / 100.0), COALESCE(e.note, '')
+         FROM goal_entries e JOIN goals g ON g.id = e.goal_id WHERE e.user_id = ? ORDER BY e.entry_date, e.id",
+        [uid()]
+    );
+    $rows->setFetchMode(PDO::FETCH_NUM);
+    send_csv("savings-$stamp.csv", ['Date', 'Goal', 'Type', 'Amount', 'Note'], $rows);
+}
+
 if ($type === 'db') {
     // Make a consistent snapshot, then stream it.
     $tmp = snapshot_db(db(), 'download');

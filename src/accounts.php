@@ -72,7 +72,7 @@ function get_or_create_category(string $name, string $type): int
     if ($id) {
         return (int) $id;
     }
-    $colors = ['Camping income' => '#15803d', 'Camping costs' => '#a16207', 'Paid back to friends' => '#ea580c', 'Ride income' => '#16a34a', 'Ride fuel & costs' => '#f97316', 'Loan & pawn payments' => '#dc2626', 'Credit card spending' => '#e11d48', 'Credit card payments' => '#be123c',
+    $colors = ['Savings' => '#0d9488', 'From savings' => '#0d9488', 'Camping income' => '#15803d', 'Camping costs' => '#a16207', 'Paid back to friends' => '#ea580c', 'Ride income' => '#16a34a', 'Ride fuel & costs' => '#f97316', 'Loan & pawn payments' => '#dc2626', 'Credit card spending' => '#e11d48', 'Credit card payments' => '#be123c',
                'Money lent' => '#7c3aed', 'Business investment' => '#0369a1', 'Borrowed money' => '#a16207',
                'Repayments received' => '#7c3aed', 'Business returns' => '#0369a1'];
     q('INSERT INTO categories (user_id, name, type, color) VALUES (?, ?, ?, ?)', [uid(), $name, $type, $colors[$name] ?? '#6b7280']);

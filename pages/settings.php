@@ -3,6 +3,10 @@ if (is_post()) {
     csrf_check();
     $action = $_POST['action'] ?? '';
 
+    if ($action === 'theme') {
+        set_theme((string) ($_POST['theme'] ?? ''));
+        redirect(safe_return($_POST['return'] ?? null, '/more'));
+    }
     if ($action === 'password') {
         $row = q('SELECT password_hash FROM users WHERE id = ?', [uid()])->fetch();
         $current = (string) ($_POST['current'] ?? '');
