@@ -1,0 +1,13 @@
+# Private data: never commit the database, sessions or backups
+/data/*
+!/data/.htaccess
+*.db
+*.db-journal
+*.csv
+
+# Per-server settings
+/config.local.php
+
+# Packages and system files
+*.zip
+.DS_Store

@@ -1,0 +1,12 @@
+# Fallback for hosts (e.g. Hostinger) where you can't point the subdomain at /public.
+# Upload the whole project into the subdomain folder and this file:
+#   1. blocks direct access to private folders/files, and
+#   2. sends every request into /public.
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(data|src|pages|views|scripts)(/|$) - [F,L]
+    RewriteRule ^(config\.php|README\.md|\.git.*)$ - [F,L]
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
