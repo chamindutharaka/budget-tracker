@@ -3,6 +3,10 @@ declare(strict_types=1);
 
 define('ROOT', dirname(__DIR__));
 $GLOBALS['CONFIG'] = require ROOT . '/config.php';
+// Optional per-server overrides that git never touches (see README).
+if (is_file(ROOT . '/config.local.php')) {
+    $GLOBALS['CONFIG'] = array_merge($GLOBALS['CONFIG'], require ROOT . '/config.local.php');
+}
 
 date_default_timezone_set(config('timezone') ?: 'UTC');
 ini_set('display_errors', '0');
@@ -41,19 +45,70 @@ function db(): PDO
 function migrate(PDO $pdo): void
 {
     // Each step runs once, in order. Existing databases are upgraded automatically.
+    // To change the database: add a new numbered file here; never edit an old one.
     $steps = [
         1 => 'schema.sql',
         2 => 'migrations/002_accounts.sql',
+        3 => 'migrations/003_friends_rides.sql',
     ];
+    $latest = max(array_keys($steps));
     $version = (int) $pdo->query('PRAGMA user_version')->fetchColumn();
-    foreach ($steps as $v => $file) {
-        if ($version < $v) {
-            $pdo->beginTransaction();
-            $pdo->exec(file_get_contents(__DIR__ . '/' . $file));
-            $pdo->exec('PRAGMA user_version = ' . $v);
-            $pdo->commit();
+    if ($version >= $latest) {
+        return;
+    }
+    if ($version > 0) {
+        snapshot_db($pdo, 'before-v' . $latest);
+    }
+
+    // Off while tables are rebuilt; otherwise dropping one would delete the rows linked to it.
+    $pdo->exec('PRAGMA foreign_keys = OFF');
+    try {
+        $pdo->exec('BEGIN IMMEDIATE');
+        // Re-read under the lock: another request may have just upgraded.
+        $version = (int) $pdo->query('PRAGMA user_version')->fetchColumn();
+        foreach ($steps as $v => $file) {
+            if ($version < $v) {
+                $pdo->exec(file_get_contents(__DIR__ . '/' . $file));
+                $pdo->exec('PRAGMA user_version = ' . $v);
+            }
+        }
+        if ($pdo->query('PRAGMA foreign_key_check')->fetch()) {
+            throw new RuntimeException('Database upgrade failed its link check.');
+        }
+        $pdo->exec('COMMIT');
+    } catch (Throwable $e) {
+        try {
+            $pdo->exec('ROLLBACK');
+        } catch (Throwable $ignored) {
+        }
+        throw $e;
+    }
+    $pdo->exec('PRAGMA foreign_keys = ON');
+}
+
+/** Folder that holds the database; backups go next to it. */
+function data_dir(): string
+{
+    return dirname(config('db_path'));
+}
+
+/** Save a consistent copy of the database in backups/ and return its path. */
+function snapshot_db(PDO $pdo, string $prefix): string
+{
+    $dir = data_dir() . '/backups';
+    if (!is_dir($dir)) {
+        mkdir($dir, 0750, true);
+    }
+    $file = $dir . '/' . $prefix . '-' . date('Y-m-d_His') . '-' . bin2hex(random_bytes(3)) . '.db';
+    try {
+        $pdo->exec('VACUUM INTO ' . $pdo->quote($file));
+    } catch (PDOException $e) {
+        // SQLite older than 3.27 has no VACUUM INTO.
+        if (!copy(config('db_path'), $file)) {
+            throw new RuntimeException('Could not back up the database.');
         }
     }
+    return $file;
 }
 
 /** Run a prepared statement and return it. */

@@ -6,6 +6,7 @@ function account_fields(string $kind): array
 {
     $all = [
         'loan'       => ['party' => 'Bank / lender', 'reference' => 'Loan / account no', 'start_date' => 'Loan date', 'interest_rate' => 'Interest rate', 'installment' => 'Monthly installment', 'due_day' => 'Installment due day (1–31)'],
+        'friend'     => ['party' => 'Friend', 'start_date' => 'Borrowed on', 'due_date' => 'Pay back by (optional)'],
         'pawn'       => ['party' => 'Pawn shop / bank', 'reference' => 'Pawn ticket no', 'details' => 'Gold items (e.g. chain + 2 rings, 24 g, 22K)', 'start_date' => 'Pawned on', 'interest_rate' => 'Interest rate', 'due_date' => 'Maturity / renewal date'],
         'card'       => ['party' => 'Bank', 'reference' => 'Last 4 digits (optional)', 'credit_limit' => 'Credit limit', 'interest_rate' => 'Interest rate', 'installment' => 'Minimum payment', 'due_day' => 'Payment due day (1–31)'],
         'lent'       => ['party' => 'Person', 'start_date' => 'Lent on', 'interest_rate' => 'Interest rate (optional)', 'due_date' => 'Expected back by'],
@@ -17,7 +18,7 @@ function account_fields(string $kind): array
 function opening_label(string $kind): string
 {
     return [
-        'loan' => 'Amount you owe now', 'pawn' => 'Amount received', 'card' => 'Current balance owed',
+        'loan' => 'Amount you owe now', 'friend' => 'Amount borrowed', 'pawn' => 'Amount received', 'card' => 'Current balance owed',
         'lent' => 'Amount lent', 'investment' => 'Amount invested',
     ][$kind];
 }

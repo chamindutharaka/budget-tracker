@@ -11,12 +11,8 @@ if (PHP_SAPI !== 'cli') {
 
 require dirname(__DIR__) . '/src/bootstrap.php';
 
-$dir = ROOT . '/data/backups';
-if (!is_dir($dir)) {
-    mkdir($dir, 0750, true);
-}
-$file = $dir . '/app-' . date('Y-m-d_His') . '.db';
-db()->exec('VACUUM INTO ' . db()->quote($file));
+$file = snapshot_db(db(), 'app');
+$dir = dirname($file);
 echo "Backup written: $file\n";
 
 $all = glob($dir . '/app-*.db') ?: [];

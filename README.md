@@ -10,11 +10,13 @@ It's plain PHP 8 with a single SQLite file, so it needs no database server, no b
 - **Budgets:** a monthly limit per category (amber at 80%, red when over), "copy last month", and category management
 - **Accounts:** everything you owe, are owed, or have invested
   - **Loans:** outstanding balance, installment, due day and roughly how many months are left
+  - **Loans from friends:** who you borrowed from, what you've paid back, and when to pay the rest
   - **Gold pawning:** gold details, ticket number, monthly interest estimate, amount needed to redeem, and maturity date
   - **Credit cards:** balance, limit used, available credit, minimum payment and due day
   - **Money lent:** who owes you, what you've got back so far, and when it's expected back
   - **Business investments:** capital put in, profit received, current value and overall gain
   - Due and overdue payments appear on the dashboard, and any entry can also be copied into Money
+- **Rides:** Uber / PickMe days with earnings, commission, fuel and costs, real profit, and profit per hour and per km
 - **Settings:** change your password and currency label, CSV export, and a one-click full database backup
 - **Phone-friendly:** bottom tab bar, dark mode, and you can add it to your home screen
 - **Security:** hashed passwords, CSRF protection, a lockout after 5 failed logins, and a private database folder
@@ -57,18 +59,51 @@ In cPanel **Cron Jobs** (or Hostinger **Advanced → Cron Jobs**), add a job tha
 ```
 php /home/USER/budget-app/scripts/backup.php
 ```
-It keeps the latest 30 copies in `data/backups/`. You can also download a backup any time from **Settings → Download full backup**.
+It keeps the latest 30 copies in `backups/`, next to the database (`data/backups/` by default). You can also download a backup any time from **Settings → Download full backup**.
 
 **To restore:** upload a backup `.db` file over `data/app.db`.
 
-## Updating an existing install
+## Updating with git (recommended)
+Your code lives in a **private** GitHub repository, and your host pulls it. The database, backups and
+`config.local.php` are in `.gitignore`, so your records never go to GitHub.
+
+**One-time setup**
+1. Create an empty **private** repository on GitHub, then connect and push this folder:
+   ```
+   git remote add origin git@github.com:YOUR_NAME/planner.git
+   git push -u origin main
+   ```
+2. In the live app, use **Settings → Download full backup**. Keep that file safe.
+3. Connect the repository in your host's Git page (branch `main`), deploying to the app's folder.
+   - Hostinger: **Advanced → Git**. If the folder already has files, move them out first; don't delete them.
+   - cPanel: **Git Version Control → Create**, then point the subdomain at the new folder's `public`.
+4. Keep the database outside the code folder. Create a folder such as `planner-data` outside `public_html`,
+   upload your backup there as `app.db`, and create `config.local.php` next to `config.php` on the server:
+   ```php
+   <?php
+   return ['db_path' => '/home/USER/planner-data/app.db'];
+   ```
+   Do this straight after step 3. Until it is done the site shows the first-time setup page.
+5. Log in and check your records are there before removing the old files.
+
+**Every update after that**
+```
+git add -A
+git commit -m "What changed"
+git push
+```
+Hostinger can deploy on every push. On cPanel, open the repository and choose **Pull or Deploy → Update from Remote**.
+The database upgrades itself on the first visit, after saving a copy in `backups/` next to `app.db`.
+If a page looks wrong right after a deploy, wait a few seconds and refresh.
+
+## Updating by uploading a zip
 1. **Download a backup first** (Settings → Download full backup).
 2. Upload the new files over the old ones (extract the zip into the same folder, overwriting files).
    **Never upload or replace `data/app.db`**: it holds all your records.
 3. Open the site. Database changes are applied automatically on the first visit, and your existing data stays as it is.
 
 ## Settings
-Edit `config.php`:
+Edit `config.php` (or put just the values you want to change in `config.local.php` on the server):
 - `app_name`: the title shown in the header
 - `timezone`: sets what "today" means (default `Asia/Colombo`)
 - `currency`: the default label (you can also change it in Settings)

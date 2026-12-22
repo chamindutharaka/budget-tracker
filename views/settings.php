@@ -37,6 +37,7 @@
             <a class="btn" href="<?= e(url('/export?type=transactions')) ?>">Download money entries (CSV)</a>
             <a class="btn" href="<?= e(url('/export?type=tasks')) ?>">Download tasks (CSV)</a>
             <a class="btn" href="<?= e(url('/export?type=accounts')) ?>">Download loans, cards &amp; investments (CSV)</a>
+            <a class="btn" href="<?= e(url('/export?type=rides')) ?>">Download rides (CSV)</a>
             <a class="btn" href="<?= e(url('/export?type=db')) ?>">Download full backup (.db)</a>
         </div>
         <p class="muted small">CSV files open in Excel or Google Sheets. The .db backup can be uploaded back into <code>data/app.db</code> to restore everything.</p>

@@ -7,6 +7,6 @@ Options -Indexes
 <IfModule mod_rewrite.c>
     RewriteEngine On
     RewriteRule ^(data|src|pages|views|scripts)(/|$) - [F,L]
-    RewriteRule ^(config\.php|README\.md|\.git.*)$ - [F,L]
+    RewriteRule ^(config(\.local)?\.php|README\.md|\.git.*)$ - [F,L]
     RewriteRule ^(.*)$ public/$1 [L]
 </IfModule>

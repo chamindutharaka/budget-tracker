@@ -1,5 +1,6 @@
 <?php
 $info = ACCOUNT_KINDS[$kind];
+$isPerson = in_array($kind, ['lent', 'friend'], true); // named after the person
 $moneyField = fn($cents) => $cents !== null && $cents !== '' ? money_input((int) $cents) : '';
 $val = function (string $f) use ($form, $moneyField) {
     switch ($f) {
@@ -40,12 +41,12 @@ $val = function (string $f) use ($form, $moneyField) {
             <?php if ($account): ?><input type="hidden" name="id" value="<?= (int) $account['id'] ?>"><?php endif; ?>
 
             <div class="form-row">
-                <label><span>Name <?= $kind === 'lent' ? '<span class="muted">(optional, e.g. "Bike loan")</span>' : '' ?></span>
-                    <input type="text" name="name" value="<?= e($form['name']) ?>" maxlength="80" <?= $kind === 'lent' ? '' : 'required' ?>
-                           placeholder="<?= e(['loan' => 'e.g. Personal loan', 'pawn' => 'e.g. Gold chain', 'card' => 'e.g. Visa card', 'lent' => '', 'investment' => 'e.g. Grocery shop'][$kind]) ?>" autofocus>
+                <label><span>Name <?= $isPerson ? '<span class="muted">(optional, e.g. "Bike loan")</span>' : '' ?></span>
+                    <input type="text" name="name" value="<?= e($form['name']) ?>" maxlength="80" <?= $isPerson ? '' : 'required' ?>
+                           placeholder="<?= e(['loan' => 'e.g. Personal loan', 'pawn' => 'e.g. Gold chain', 'card' => 'e.g. Visa card', 'lent' => '', 'friend' => '', 'investment' => 'e.g. Grocery shop'][$kind]) ?>" autofocus>
                 </label>
                 <label><?= e($fields['party']) ?>
-                    <input type="text" name="party" value="<?= e($form['party']) ?>" maxlength="80" <?= $kind === 'lent' ? 'required' : '' ?>>
+                    <input type="text" name="party" value="<?= e($form['party']) ?>" maxlength="80" <?= $isPerson ? 'required' : '' ?>>
                 </label>
             </div>
 
@@ -118,6 +119,11 @@ $val = function (string $f) use ($form, $moneyField) {
             $stats[] = ['Paid so far', money((int) $a['total_reduce']), 'pos'];
             if ((int) $a['total_charge']) $stats[] = ['Interest / fees added', money((int) $a['total_charge']), ''];
             break;
+        case 'friend':
+            $stats[] = ['Still owe', money($bal), 'neg'];
+            $stats[] = ['Paid back so far', money((int) $a['total_reduce']), 'pos'];
+            if ($a['due_date']) $stats[] = ['Pay back by', nice_date($a['due_date']), $a['due_date'] < today() && $bal ? 'neg' : ''];
+            break;
         case 'pawn':
             $stats[] = ['Principal owed', money($bal), 'neg'];
             if ((float) $a['interest_rate'] > 0) {
@@ -167,6 +173,7 @@ $val = function (string $f) use ($form, $moneyField) {
     }
     $tips = [
         'loan' => 'Installments are added to Money as expenses by default, so they show in your monthly spending.',
+        'friend' => 'Paying back a part? Add what you paid; the rest stays as the balance.',
         'pawn' => 'Paying only interest to renew? Use “Interest paid” — the principal stays the same. Interest is an estimate; your pawn receipt is the final word.',
         'card' => 'Card purchases go to Money as spending; card payments don\'t by default, so nothing is counted twice.',
         'lent' => 'Money going out and coming back is added to Money by default.',

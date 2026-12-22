@@ -1,7 +1,7 @@
 <div class="page-head">
     <div>
         <h1>Accounts</h1>
-        <p class="muted">Loans, gold pawning, credit cards, money lent and business investments</p>
+        <p class="muted">Loans, friends, gold pawning, credit cards, money lent and business investments</p>
     </div>
 </div>
 

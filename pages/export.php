@@ -12,7 +12,7 @@ function send_csv(string $filename, array $header, iterable $rows): void
     fputcsv($out, $header);
     foreach ($rows as $r) {
         // Stop spreadsheet formula injection from notes like "=HYPERLINK(...)".
-        $r = array_map(fn($v) => is_string($v) && preg_match('/^[=+\-@]/', $v) ? "'" . $v : $v, $r);
+        $r = array_map(fn($v) => is_string($v) && preg_match('/^[=+\-@]/', $v) && !is_numeric($v) ? "'" . $v : $v, $r);
         fputcsv($out, $r);
     }
     fclose($out);
@@ -61,14 +61,22 @@ if ($type === 'accounts') {
     send_csv("accounts-$stamp.csv", ['Type', 'Name', 'With', 'Date', 'Entry', 'Amount', 'Note', 'Status'], $labelled);
 }
 
+if ($type === 'rides') {
+    $rows = q(
+        "SELECT ride_date, platform, printf('%.2f', fares_cents / 100.0), printf('%.2f', commission_cents / 100.0),
+                printf('%.2f', fuel_cents / 100.0), printf('%.2f', other_cents / 100.0),
+                printf('%.2f', (fares_cents - commission_cents - fuel_cents - other_cents) / 100.0),
+                trips, km, hours, COALESCE(note, '')
+         FROM rides WHERE user_id = ? ORDER BY ride_date, id",
+        [uid()]
+    );
+    $rows->setFetchMode(PDO::FETCH_NUM);
+    send_csv("rides-$stamp.csv", ['Date', 'App', 'Earned', 'Commission', 'Fuel', 'Other costs', 'Profit', 'Trips', 'Km', 'Hours', 'Note'], $rows);
+}
+
 if ($type === 'db') {
     // Make a consistent snapshot, then stream it.
-    $tmp = ROOT . '/data/backup-' . bin2hex(random_bytes(6)) . '.db';
-    try {
-        db()->exec('VACUUM INTO ' . db()->quote($tmp));
-    } catch (Throwable $e) {
-        copy(config('db_path'), $tmp); // very old SQLite without VACUUM INTO
-    }
+    $tmp = snapshot_db(db(), 'download');
     header('Content-Type: application/vnd.sqlite3');
     header('Content-Disposition: attachment; filename="planner-backup-' . $stamp . '.db"');
     header('Content-Length: ' . filesize($tmp));

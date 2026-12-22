@@ -6,7 +6,7 @@ $nav = [
     '/money'    => ['Money',    'M3 7h18v12H3zM3 11h18M7 15h3'],
     '/budgets'  => ['Budgets',  'M12 3v9l7 4M21 12a9 9 0 1 1-9-9'],
     '/accounts' => ['Accounts', 'M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18M12 3l9 5H3z'],
-    '/settings' => ['Settings', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z'],
+    '/rides'    => ['Rides',    'M5 16v3M19 16v3M3 16v-4l2-6h14l2 6v4zM3 12h18M7 14h.01M17 14h.01'],
 ];
 ?><!doctype html>
 <html lang="en">
@@ -19,8 +19,8 @@ $nav = [
     <link rel="icon" href="<?= e(url('/assets/icon.svg')) ?>" type="image/svg+xml">
     <link rel="manifest" href="<?= e(url('/manifest.webmanifest')) ?>">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <link rel="stylesheet" href="<?= e(url('/assets/app.css')) ?>?v=2">
-    <script src="<?= e(url('/assets/app.js')) ?>?v=2" defer></script>
+    <link rel="stylesheet" href="<?= e(url('/assets/app.css')) ?>?v=3">
+    <script src="<?= e(url('/assets/app.js')) ?>?v=3" defer></script>
 </head>
 <body class="<?= $withNav ? 'has-nav' : 'auth' ?>">
 <?php if ($withNav): ?>
@@ -34,10 +34,13 @@ $nav = [
                 </a>
             <?php endforeach; ?>
         </nav>
+        <div class="top-actions">
+        <a class="btn-link <?= $current === '/settings' ? 'active' : '' ?>" href="<?= e(url('/settings')) ?>">Settings</a>
         <form method="post" action="<?= e(url('/logout')) ?>" class="logout">
             <?= csrf_field() ?>
             <button type="submit" class="btn-link">Log out</button>
         </form>
+        </div>
     </header>
 <?php endif; ?>
 <main class="container">

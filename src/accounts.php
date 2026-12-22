@@ -5,6 +5,7 @@ declare(strict_types=1);
 /** side: 'owe' = you owe it, 'owed' = others owe you, 'asset' = money you put in. */
 const ACCOUNT_KINDS = [
     'loan'       => ['label' => 'Loan',        'plural' => 'Loans',                 'side' => 'owe',   'party' => 'Bank / lender',          'hint' => 'Bank loans, leasing, personal loans you took'],
+    'friend'     => ['label' => 'Friend loan', 'plural' => 'Loans from friends',    'side' => 'owe',   'party' => 'Friend',                 'hint' => 'Small loans you took from friends or family'],
     'pawn'       => ['label' => 'Gold pawn',   'plural' => 'Gold pawning',          'side' => 'owe',   'party' => 'Pawn shop / bank',       'hint' => 'Gold items pawned, with interest and renewal date'],
     'card'       => ['label' => 'Credit card', 'plural' => 'Credit cards',          'side' => 'owe',   'party' => 'Bank',                   'hint' => 'Card balance, limit and payment due day'],
     'lent'       => ['label' => 'Money lent',  'plural' => 'Money lent to others',  'side' => 'owed',  'party' => 'Person',                 'hint' => 'Money other people owe you'],
@@ -22,6 +23,10 @@ function entry_kinds(string $accountKind): array
             'reduce' => ['Installment / payment', 'expense', true],
             'add'    => ['Borrowed more',         'income',  false],
             'charge' => ['Interest / fee added',  'expense', false],
+        ],
+        'friend' => [
+            'reduce' => ['Paid back',     'expense', true],
+            'add'    => ['Borrowed more', 'income',  false],
         ],
         'pawn' => [
             'extra'  => ['Interest paid',             'expense', true],
@@ -52,6 +57,7 @@ function money_category_for(string $accountKind, string $entryKind, string $dire
 {
     $names = [
         'loan'       => ['income' => 'Borrowed money',      'expense' => 'Loan & pawn payments'],
+        'friend'     => ['income' => 'Borrowed money',      'expense' => 'Paid back to friends'],
         'pawn'       => ['income' => 'Borrowed money',      'expense' => 'Loan & pawn payments'],
         'card'       => ['income' => 'Borrowed money',      'expense' => $entryKind === 'reduce' ? 'Credit card payments' : 'Credit card spending'],
         'lent'       => ['income' => 'Repayments received', 'expense' => 'Money lent'],
@@ -66,7 +72,7 @@ function get_or_create_category(string $name, string $type): int
     if ($id) {
         return (int) $id;
     }
-    $colors = ['Loan & pawn payments' => '#dc2626', 'Credit card spending' => '#e11d48', 'Credit card payments' => '#be123c',
+    $colors = ['Paid back to friends' => '#ea580c', 'Ride income' => '#16a34a', 'Ride fuel & costs' => '#f97316', 'Loan & pawn payments' => '#dc2626', 'Credit card spending' => '#e11d48', 'Credit card payments' => '#be123c',
                'Money lent' => '#7c3aed', 'Business investment' => '#0369a1', 'Borrowed money' => '#a16207',
                'Repayments received' => '#7c3aed', 'Business returns' => '#0369a1'];
     q('INSERT INTO categories (user_id, name, type, color) VALUES (?, ?, ?, ?)', [uid(), $name, $type, $colors[$name] ?? '#6b7280']);
@@ -176,7 +182,7 @@ function next_due_date(array $a): ?string
     if ($a['is_closed'] || $a['balance'] <= 0) {
         return null;
     }
-    if (in_array($a['kind'], ['pawn', 'lent'], true)) {
+    if (in_array($a['kind'], ['pawn', 'lent', 'friend'], true)) {
         return $a['due_date'] ?: null;
     }
     if (in_array($a['kind'], ['loan', 'card'], true) && $a['due_day']) {
@@ -237,6 +243,10 @@ function upcoming_dues(array $accounts, int $days = 14): array
                 $what = 'Card payment';
                 $amount = (int) $a['installment_cents'] ?: $a['balance'];
                 break;
+            case 'friend':
+                $what = 'Pay back';
+                $amount = $a['balance'];
+                break;
             case 'pawn':
                 $what = 'Pawn renewal / redeem';
                 $amount = $a['balance'] + $a['accrued'];
@@ -268,6 +278,10 @@ function account_meta(array $a): string
     switch ($a['kind']) {
         case 'loan':
             if ($a['installment_cents']) $bits[] = 'Installment ' . money((int) $a['installment_cents']);
+            if ($due) $bits[] = $due;
+            break;
+        case 'friend':
+            if ((int) $a['total_reduce']) $bits[] = 'paid back ' . money((int) $a['total_reduce']);
             if ($due) $bits[] = $due;
             break;
         case 'pawn':

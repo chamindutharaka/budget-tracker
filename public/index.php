@@ -22,6 +22,7 @@ $routes = [
     '/money'    => ['money',     true],
     '/budgets'  => ['budgets',   true],
     '/accounts' => ['accounts',  true],
+    '/rides'    => ['rides',     true],
     '/account'  => ['account',   true],
     '/settings' => ['settings',  true],
     '/export'   => ['export',    true],
