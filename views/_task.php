@@ -1,39 +1,25 @@
 <?php
 /** One task row. Needs $task and $return (page to come back to). */
-$overdue = !$task['is_done'] && $task['due_date'] && $task['due_date'] < today();
-$prio = [1 => 'High', 2 => '', 3 => 'Low'][(int) $task['priority']] ?? '';
+$late = !$task['is_done'] && $task['due_date'] && $task['due_date'] < today();
+$bits = array_filter([
+    (int) $task['priority'] === 1 && !$task['is_done'] ? 'High priority' : null,
+    $task['recurrence'] ? 'Repeats ' . $task['recurrence'] : null,
+    $task['notes'] ? mb_strimwidth($task['notes'], 0, 80, '…') : null,
+]);
+$dateText = $task['due_date'] && ($late || $task['due_date'] !== today()) ? ($late ? 'Late since ' . date('M j', strtotime($task['due_date'])) : nice_date($task['due_date'])) : null;
 ?>
-<li class="task <?= $task['is_done'] ? 'is-done' : '' ?> prio-<?= (int) $task['priority'] ?>">
+<li class="task <?= $task['is_done'] ? 'done' : '' ?> <?= (int) $task['priority'] === 1 ? 'high' : '' ?>">
     <form method="post" action="<?= e(url('/tasks')) ?>">
         <?= csrf_field() ?>
         <input type="hidden" name="action" value="toggle">
         <input type="hidden" name="id" value="<?= (int) $task['id'] ?>">
         <input type="hidden" name="return" value="<?= e($return) ?>">
-        <button type="submit" class="check" aria-label="<?= $task['is_done'] ? 'Mark as not done' : 'Mark as done' ?>: <?= e($task['title']) ?>">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-        </button>
+        <button type="submit" class="tick" aria-label="<?= $task['is_done'] ? 'Mark as not done' : 'Mark as done' ?>: <?= e($task['title']) ?>"><span><?= icon('check') ?></span></button>
     </form>
-    <div class="task-body">
-        <div class="task-title"><?= e($task['title']) ?></div>
-        <div class="task-meta">
-            <?php if ($task['due_date']): ?>
-                <span class="<?= $overdue ? 'overdue' : '' ?>"><?= $overdue ? 'Overdue · ' : '' ?><?= e(nice_date($task['due_date'])) ?></span>
-            <?php endif; ?>
-            <?php if ($prio): ?><span class="pill pill-p<?= (int) $task['priority'] ?>"><?= e($prio) ?></span><?php endif; ?>
-            <?php if ($task['recurrence']): ?><span class="pill">↻ <?= e(ucfirst($task['recurrence'])) ?></span><?php endif; ?>
-            <?php if ($task['notes']): ?><span class="notes"><?= e(mb_strimwidth($task['notes'], 0, 80, '…')) ?></span><?php endif; ?>
-        </div>
-    </div>
-    <?php if (!empty($showActions)): ?>
-        <div class="row-actions">
-            <a class="icon-btn" href="<?= e(url('/tasks?view=' . $view . '&edit=' . (int) $task['id'])) ?>#task-form" aria-label="Edit task">Edit</a>
-            <form method="post" action="<?= e(url('/tasks')) ?>" data-confirm="Delete this task?">
-                <?= csrf_field() ?>
-                <input type="hidden" name="action" value="delete">
-                <input type="hidden" name="id" value="<?= (int) $task['id'] ?>">
-                <input type="hidden" name="return" value="<?= e($return) ?>">
-                <button type="submit" class="icon-btn danger" aria-label="Delete task">Delete</button>
-            </form>
-        </div>
-    <?php endif; ?>
+    <a class="row" href="<?= e(url('/tasks?view=' . ($view ?? 'today') . '&edit=' . (int) $task['id'])) ?>">
+        <span class="row-main">
+            <span class="t wrap"><?= e($task['title']) ?></span>
+            <?php if ($dateText || $bits): ?><span class="s"><?php if ($dateText): ?><span class="<?= $late ? 'neg' : '' ?>"><?= e($dateText) ?></span><?= $bits ? ' · ' : '' ?><?php endif; ?><?= e(implode(' · ', $bits)) ?></span><?php endif; ?>
+        </span>
+    </a>
 </li>

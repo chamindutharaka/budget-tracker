@@ -1,53 +1,62 @@
 <?php
 $current = '/' . trim(substr(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/', strlen(config('base_path') ?: '')), '/');
-$nav = [
-    '/'         => ['Home',     'M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'],
-    '/tasks'    => ['Tasks',    'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9'],
-    '/money'    => ['Money',    'M3 7h18v12H3zM3 11h18M7 15h3'],
-    '/budgets'  => ['Budgets',  'M12 3v9l7 4M21 12a9 9 0 1 1-9-9'],
-    '/accounts' => ['Accounts', 'M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18M12 3l9 5H3z'],
-    '/rides'    => ['Rides',    'M5 16v3M19 16v3M3 16v-4l2-6h14l2 6v4zM3 12h18M7 14h.01M17 14h.01'],
+$section = ['/account' => '/accounts', '/camp' => '/camping'][$current] ?? $current;
+$links = [
+    '/' => ['Home', 'home'], '/money' => ['Money', 'money'], '/tasks' => ['Tasks', 'tasks'], '/budgets' => ['Budgets', 'budgets'],
+    '/accounts' => ['Loans & accounts', 'accounts'], '/rides' => ['Rides', 'rides'], '/camping' => ['Camping', 'camping'], '/settings' => ['Settings', 'settings'],
 ];
+$inTabs = ['/', '/money', '/tasks'];
+$tab = function (string $href, string $label, string $icon, bool $active): string {
+    return '<a href="' . e(url($href)) . '"' . ($active ? ' class="active" aria-current="page"' : '') . '>' . icon($icon) . '<span>' . e($label) . '</span></a>';
+};
 ?><!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title><?= e($pageTitle ? $pageTitle . ' · ' . config('app_name') : config('app_name')) ?></title>
-    <meta name="theme-color" content="#0f766e">
+    <meta name="theme-color" content="#f4f5f8" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)">
     <meta name="robots" content="noindex, nofollow">
-    <link rel="icon" href="<?= e(url('/assets/icon.svg')) ?>" type="image/svg+xml">
+    <link rel="icon" href="<?= e(asset('icon.svg')) ?>" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="<?= e(asset('icon-180.png')) ?>">
     <link rel="manifest" href="<?= e(url('/manifest.webmanifest')) ?>">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <link rel="stylesheet" href="<?= e(url('/assets/app.css')) ?>?v=3">
-    <script src="<?= e(url('/assets/app.js')) ?>?v=3" defer></script>
+    <link rel="stylesheet" href="<?= e(asset('app.css')) ?>">
+    <script src="<?= e(asset('app.js')) ?>" defer></script>
+    <noscript><style>dialog.sheet{display:block;position:static;margin:1rem auto}</style></noscript>
 </head>
-<body class="<?= $withNav ? 'has-nav' : 'auth' ?>">
+<body class="<?= $withNav ? 'app' : 'auth' ?>">
 <?php if ($withNav): ?>
-    <header class="topbar">
-        <a class="brand" href="<?= e(url('/')) ?>"><img src="<?= e(url('/assets/icon.svg')) ?>" alt="" width="26" height="26"><?= e(config('app_name')) ?></a>
-        <nav class="nav" aria-label="Main">
-            <?php foreach ($nav as $href => [$label, $path]): ?>
-                <?php $isActive = $current === $href || ($href === '/accounts' && $current === '/account'); ?>
-                <a href="<?= e(url($href)) ?>" class="<?= $isActive ? 'active' : '' ?>" <?= $isActive ? 'aria-current="page"' : '' ?>>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="<?= $path ?>"/></svg><span><?= e($label) ?></span>
-                </a>
-            <?php endforeach; ?>
-        </nav>
-        <div class="top-actions">
-        <a class="btn-link <?= $current === '/settings' ? 'active' : '' ?>" href="<?= e(url('/settings')) ?>">Settings</a>
-        <form method="post" action="<?= e(url('/logout')) ?>" class="logout">
-            <?= csrf_field() ?>
-            <button type="submit" class="btn-link">Log out</button>
-        </form>
-        </div>
-    </header>
+    <nav class="side" aria-label="Main">
+        <a class="brand" href="<?= e(url('/')) ?>"><img src="<?= e(asset('icon.svg')) ?>" alt="" width="28" height="28"><?= e(config('app_name')) ?></a>
+        <button type="button" class="btn btn-primary" data-sheet="add-menu"><?= icon('plus') ?>Add</button>
+        <?php foreach ($links as $href => [$label, $ic]) { echo $tab($href, $label, $ic, $section === $href); } ?>
+    </nav>
 <?php endif; ?>
-<main class="container">
+<main class="page">
     <?php if ($flash): ?>
-        <div class="flash flash-<?= e($flash['type']) ?>" role="status"><?= e($flash['msg']) ?></div>
+        <div class="toast toast-<?= e($flash['type']) ?>" role="<?= $flash['type'] === 'error' ? 'alert' : 'status' ?>"><?= e($flash['msg']) ?></div>
     <?php endif; ?>
     <?= $content ?>
 </main>
+<?php if ($withNav): ?>
+    <nav class="tabbar" aria-label="Main">
+        <?= $tab('/', 'Home', 'home', $section === '/') ?>
+        <?= $tab('/money', 'Money', 'money', $section === '/money') ?>
+        <button type="button" class="tab-add" data-sheet="add-menu" aria-label="Add something"><?= icon('plus') ?></button>
+        <?= $tab('/tasks', 'Tasks', 'tasks', $section === '/tasks') ?>
+        <?= $tab('/more', 'More', 'more', !in_array($section, $inTabs, true)) ?>
+    </nav>
+    <?php sheet_open('add-menu', 'Add'); ?>
+        <div class="menu-grid">
+            <?php foreach ([
+                ['/money?add=expense', 'Expense', 'up'], ['/money?add=income', 'Income', 'down'], ['/tasks?add=1', 'Task', 'tasks'],
+                ['/rides?add=1', 'Ride day', 'rides'], ['/camping?add=1', 'Camp booking', 'camping'], ['/accounts?add=1', 'Loan or card', 'accounts'],
+            ] as [$href, $label, $ic]): ?>
+                <a href="<?= e(url($href)) ?>"><?= icon($ic) ?><span><?= e($label) ?></span></a>
+            <?php endforeach; ?>
+        </div>
+    <?php sheet_close(); ?>
+<?php endif; ?>
 </body>
 </html>

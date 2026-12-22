@@ -1,113 +1,89 @@
 <?php
 $net = (int) $totals['income'] - (int) $totals['expense'];
-$f = $editing
-    ? ['id' => $editing['id'], 'amount' => money_input((int) $editing['amount_cents']), 'category_id' => $editing['category_id'], 'note' => $editing['note'], 'tx_date' => $editing['tx_date']]
-    : ['id' => 0, 'amount' => '', 'category_id' => null, 'note' => '', 'tx_date' => $defaultDate];
+$here = '/money?month=' . $month;
+$add = $_GET['add'] ?? null;
+$catId = $editing ? (int) $editing['category_id'] : 0;
+$dir = $editing ? $editing['type'] : ($add === 'income' ? 'income' : 'expense');
 $trendMax = 1;
-foreach ($trend as $t) {
-    $trendMax = max($trendMax, $t['income'], $t['expense']);
-}
-$isCurrent = $month === date('Y-m');
+foreach ($trend as $t) { $trendMax = max($trendMax, $t['income'], $t['expense']); }
 ?>
-<div class="page-head">
+<header class="head">
     <h1>Money</h1>
-    <nav class="month-nav" aria-label="Month">
-        <a class="btn btn-small" href="<?= e(url('/money?month=' . shift_month($month, -1))) ?>" aria-label="Previous month">‹</a>
-        <strong><?= e(month_label($month)) ?></strong>
-        <a class="btn btn-small" href="<?= e(url('/money?month=' . shift_month($month, 1))) ?>" aria-label="Next month">›</a>
-        <?php if (!$isCurrent): ?><a class="link small" href="<?= e(url('/money')) ?>">This month</a><?php endif; ?>
-    </nav>
-</div>
+    <button type="button" class="round accent" data-sheet="tx-sheet" aria-label="Add income or expense"><?= icon('plus') ?></button>
+</header>
+<?= month_nav('/money', $month) ?>
 
-<section class="stats stats-3">
-    <div class="stat"><span class="stat-label">Income</span><span class="stat-value pos"><?= e(money((int) $totals['income'])) ?></span></div>
-    <div class="stat"><span class="stat-label">Expenses</span><span class="stat-value neg"><?= e(money((int) $totals['expense'])) ?></span></div>
-    <div class="stat"><span class="stat-label">Balance</span><span class="stat-value <?= $net >= 0 ? 'pos' : 'neg' ?>"><?= e(money($net)) ?></span></div>
+<section class="sec">
+    <div class="hero">
+        <p class="label"><?= $net >= 0 ? 'Left' : 'Overspent' ?> this month</p>
+        <p class="big"><?= money_big(abs($net)) ?></p>
+        <p class="sub"><?= e(money((int) $totals['income'], false)) ?> in, <?= e(money((int) $totals['expense'], false)) ?> out</p>
+    </div>
 </section>
 
-<div class="grid-2 money-layout">
-    <div>
-        <section class="card" id="tx-form">
-            <h2><?= $editing ? 'Edit entry' : 'Add income or expense' ?></h2>
-            <form method="post" action="<?= e(url('/money?month=' . $month)) ?>" class="stack-form">
-                <?= csrf_field() ?>
-                <input type="hidden" name="action" value="<?= $editing ? 'update' : 'add' ?>">
-                <input type="hidden" name="id" value="<?= (int) $f['id'] ?>">
-                <div class="form-row">
-                    <label>Amount
-                        <input type="text" name="amount" inputmode="decimal" value="<?= e($f['amount']) ?>" placeholder="0.00" required autocomplete="off" <?= $editing ? 'autofocus' : '' ?>>
-                    </label>
-                    <label>Date
-                        <input type="date" name="tx_date" value="<?= e($f['tx_date']) ?>" required>
-                    </label>
-                </div>
-                <label>Category
-                    <?php $selected = $f['category_id']; include ROOT . '/views/_category_select.php'; ?>
-                </label>
-                <label><span>Note <span class="muted">(optional)</span></span>
-                    <input type="text" name="note" value="<?= e($f['note']) ?>" maxlength="200">
-                </label>
-                <div class="btn-row">
-                    <button type="submit" class="btn btn-primary"><?= $editing ? 'Save changes' : 'Add entry' ?></button>
-                    <?php if ($editing): ?><a class="btn" href="<?= e(url('/money?month=' . $month)) ?>">Cancel</a><?php endif; ?>
-                </div>
-            </form>
-        </section>
+<section class="sec">
+    <nav class="seg" aria-label="Show">
+        <?php foreach (['all' => 'All', 'expense' => 'Out', 'income' => 'In'] as $k => $label): ?>
+            <a href="<?= e(url($here . '&type=' . $k)) ?>" class="<?= $filter === $k ? 'active' : '' ?>" <?= $filter === $k ? 'aria-current="page"' : '' ?>><?= $label ?></a>
+        <?php endforeach; ?>
+    </nav>
+    <?php foreach ($byDate as $date => $items): ?>
+        <h2 class="day"><?= e(nice_date($date)) ?></h2>
+        <ul class="list"><?php foreach ($items as $t) { $href = $here . '&edit=' . (int) $t['id']; include ROOT . '/views/_tx.php'; } ?></ul>
+    <?php endforeach; ?>
+    <?php if (!$byDate): ?><p class="empty">Nothing recorded for <?= e(month_label($month)) ?>.</p><?php endif; ?>
+</section>
 
-        <section class="card">
-            <h2>Last 6 months</h2>
-            <div class="trend" role="img" aria-label="Income and expenses for the last six months">
-                <?php foreach ($trend as $m => $t): ?>
-                    <a class="trend-col <?= $m === $month ? 'active' : '' ?>" href="<?= e(url('/money?month=' . $m)) ?>"
-                       title="<?= e(month_label($m)) ?>: income <?= e(money($t['income'])) ?>, expenses <?= e(money($t['expense'])) ?>">
-                        <span class="trend-bars">
-                            <span class="tb inc" style="height: <?= round($t['income'] / $trendMax * 100, 1) ?>%"></span>
-                            <span class="tb exp" style="height: <?= round($t['expense'] / $trendMax * 100, 1) ?>%"></span>
-                        </span>
-                        <span class="trend-label"><?= e((new DateTime($m . '-01'))->format('M')) ?></span>
-                    </a>
+<section class="sec">
+    <div class="sec-head"><h2>Last 6 months</h2><a href="<?= e(url('/budgets?month=' . $month)) ?>">Budgets</a></div>
+    <div class="card">
+        <div class="trend">
+            <?php foreach ($trend as $m => $t): ?>
+                <a class="<?= $m === $month ? 'active' : '' ?>" href="<?= e(url('/money?month=' . $m)) ?>" aria-label="<?= e(month_label($m)) ?>: <?= e(money($t['income'])) ?> in, <?= e(money($t['expense'])) ?> out">
+                    <span class="trend-bars"><i style="height:<?= round($t['income'] / $trendMax * 100, 1) ?>%"></i><i style="height:<?= round($t['expense'] / $trendMax * 100, 1) ?>%"></i></span>
+                    <?= e((new DateTime($m . '-01'))->format('M')) ?>
+                </a>
+            <?php endforeach; ?>
+        </div>
+        <p class="key"><i></i><span>In</span><i></i><span>Out</span></p>
+    </div>
+</section>
+
+<?php sheet_open('tx-sheet', $editing ? 'Edit entry' : 'Add money', $editing || $add, $editing || $add ? $here : ''); ?>
+    <form method="post" action="<?= e(url($here)) ?>" class="form">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="<?= $editing ? 'update' : 'add' ?>">
+        <input type="hidden" name="id" value="<?= $editing ? (int) $editing['id'] : 0 ?>">
+        <div class="picker">
+            <div class="seg" role="radiogroup" aria-label="Type">
+                <?php foreach (['expense' => 'Expense', 'income' => 'Income'] as $k => $label): ?>
+                    <label><input type="radio" name="direction" value="<?= $k ?>" <?= $dir === $k ? 'checked' : '' ?>><span><?= $label ?></span></label>
                 <?php endforeach; ?>
             </div>
-            <p class="legend small"><span class="dot inc"></span>Income <span class="dot exp"></span>Expenses</p>
-        </section>
-    </div>
-
-    <section class="card">
-        <div class="card-head">
-            <h2>Entries</h2>
-            <nav class="tabs tabs-small" aria-label="Filter">
-                <?php foreach (['all' => 'All', 'expense' => 'Expenses', 'income' => 'Income'] as $k => $label): ?>
-                    <a href="<?= e(url('/money?month=' . $month . '&type=' . $k)) ?>" class="<?= $filter === $k ? 'active' : '' ?>"><?= $label ?></a>
-                <?php endforeach; ?>
-            </nav>
-        </div>
-        <?php if ($byDate): ?>
-            <?php foreach ($byDate as $date => $items): ?>
-                <h3 class="date-head"><?= e(nice_date($date)) ?></h3>
-                <ul class="tx-list">
-                    <?php foreach ($items as $t): ?>
-                        <li>
-                            <span class="dot" style="background: <?= e($t['color'] ?? '#9ca3af') ?>"></span>
-                            <span class="tx-main">
-                                <span><?= e($t['category'] ?? 'Uncategorised') ?></span>
-                                <?php if ($t['note']): ?><span class="muted small"><?= e($t['note']) ?></span><?php endif; ?>
-                            </span>
-                            <span class="amount <?= $t['type'] === 'income' ? 'pos' : 'neg' ?>"><?= $t['type'] === 'income' ? '+' : '−' ?><?= e(money((int) $t['amount_cents'], false)) ?></span>
-                            <span class="row-actions">
-                                <a class="icon-btn" href="<?= e(url('/money?month=' . $month . '&edit=' . (int) $t['id'])) ?>#tx-form">Edit</a>
-                                <form method="post" action="<?= e(url('/money?month=' . $month)) ?>" data-confirm="Delete this entry?">
-                                    <?= csrf_field() ?>
-                                    <input type="hidden" name="action" value="delete">
-                                    <input type="hidden" name="id" value="<?= (int) $t['id'] ?>">
-                                    <button type="submit" class="icon-btn danger">Delete</button>
-                                </form>
-                            </span>
-                        </li>
+            <label class="field">Amount
+                <input type="text" class="amount" name="amount" inputmode="decimal" value="<?= $editing ? e(money_input((int) $editing['amount_cents'])) : '' ?>" placeholder="0" required autocomplete="off" <?= $editing ? '' : 'autofocus' ?>>
+            </label>
+            <?php foreach (['expense' => $expenseCats, 'income' => $incomeCats] as $k => $cats): ?>
+                <div class="chips" data-for="<?= $k ?>" role="radiogroup" aria-label="Category">
+                    <?php foreach ($cats as $c): ?>
+                        <label><input type="radio" name="category_id" value="<?= (int) $c['id'] ?>" <?= $catId === (int) $c['id'] ? 'checked' : '' ?>><span><i style="background:<?= e($c['color']) ?>"></i><?= e($c['name']) ?></span></label>
                     <?php endforeach; ?>
-                </ul>
+                </div>
             <?php endforeach; ?>
-        <?php else: ?>
-            <p class="empty">No entries for <?= e(month_label($month)) ?>.</p>
-        <?php endif; ?>
-    </section>
-</div>
+            <p class="hint error" role="alert" hidden>Pick a category.</p>
+        </div>
+        <div class="two">
+            <label>Date <input type="date" name="tx_date" value="<?= e($editing ? $editing['tx_date'] : $defaultDate) ?>" required></label>
+            <label>Note <input type="text" name="note" value="<?= $editing ? e($editing['note']) : '' ?>" maxlength="200" placeholder="Optional"></label>
+        </div>
+        <button type="submit" class="btn btn-primary">Save</button>
+        <?php if ($editing): ?><button type="submit" form="tx-delete" class="btn btn-danger">Delete entry</button><?php endif; ?>
+    </form>
+    <?php if ($editing): ?>
+        <form method="post" action="<?= e(url($here)) ?>" id="tx-delete" data-confirm="Delete this entry?">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="delete">
+            <input type="hidden" name="id" value="<?= (int) $editing['id'] ?>">
+        </form>
+    <?php endif; ?>
+<?php sheet_close(); ?>

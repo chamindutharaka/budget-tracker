@@ -40,6 +40,8 @@ function config(string $key)
 }
 
 require __DIR__ . '/accounts.php';
+require __DIR__ . '/camping.php';
+require __DIR__ . '/ui.php';
 
 /* ---------------------------------------------------------------- database */
 
@@ -72,6 +74,7 @@ function migrate(PDO $pdo): void
         1 => 'schema.sql',
         2 => 'migrations/002_accounts.sql',
         3 => 'migrations/003_friends_rides.sql',
+        4 => 'migrations/004_camping.sql',
     ];
     $latest = max(array_keys($steps));
     $version = (int) $pdo->query('PRAGMA user_version')->fetchColumn();
@@ -210,13 +213,13 @@ function flash(?string $message = null, string $type = 'ok'): ?array
     return $f;
 }
 
-function render(string $view, array $vars = [], string $title = '', bool $withNav = true): void
+function render(string $__file, array $__vars = [], string $pageTitle = '', bool $withNav = true): void
 {
-    extract($vars, EXTR_SKIP);
+    // Underscored so page variables such as $view can't be shadowed.
+    extract($__vars, EXTR_SKIP);
     ob_start();
-    require ROOT . '/views/' . $view . '.php';
+    require ROOT . '/views/' . $__file . '.php';
     $content = ob_get_clean();
-    $pageTitle = $title;
     $flash = flash();
     require ROOT . '/views/layout.php';
 }
@@ -352,7 +355,7 @@ function parse_money($input): ?int
 
 function money(int $cents, bool $withCurrency = true): string
 {
-    $s = number_format(abs($cents) / 100, 2);
+    $s = number_format(abs($cents) / 100, $cents % 100 ? 2 : 0);
     $sign = $cents < 0 ? '-' : '';
     $cur = current_user()['currency'] ?? config('currency');
     return $withCurrency ? $sign . $cur . ' ' . $s : $sign . $s;
@@ -360,7 +363,7 @@ function money(int $cents, bool $withCurrency = true): string
 
 function money_input(int $cents): string
 {
-    return number_format($cents / 100, 2, '.', '');
+    return number_format($cents / 100, $cents % 100 ? 2 : 0, '.', '');
 }
 
 function today(): string

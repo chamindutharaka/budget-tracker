@@ -1,151 +1,74 @@
 <?php
-$hour = (int) date('G');
-$greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
 $net = (int) $totals['income'] - (int) $totals['expense'];
-$maxSpent = 1;
-foreach ($byCategory as $r) {
-    $maxSpent = max($maxSpent, (int) $r['spent'], (int) $r['limit_cents']);
-}
+$hour = (int) date('G');
 $return = '/';
+$view = 'today';
+$limit = (int) $budget['total'];
+$used = $limit ? (int) $budget['spent'] / $limit * 100 : 0;
 ?>
-<div class="page-head">
+<header class="head">
     <div>
-        <h1><?= e($greeting) ?>, <?= e(current_user()['username']) ?></h1>
+        <h1><?= $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening') ?></h1>
         <p class="muted"><?= e(date('l, F j')) ?></p>
     </div>
-</div>
+</header>
 
-<section class="stats">
-    <div class="stat">
-        <span class="stat-label">Income · <?= e(date('M')) ?></span>
-        <span class="stat-value pos"><?= e(money((int) $totals['income'])) ?></span>
+<section class="sec">
+    <div class="hero">
+        <p class="label">Left in <?= e(date('F')) ?></p>
+        <p class="big"><?= money_big($net) ?></p>
     </div>
-    <div class="stat">
-        <span class="stat-label">Spent · <?= e(date('M')) ?></span>
-        <span class="stat-value neg"><?= e(money((int) $totals['expense'])) ?></span>
-        <?php if ($totalBudget > 0): ?>
-            <span class="stat-sub"><?= e(money($totalBudget - (int) $totals['expense'])) ?> left of budget</span>
-        <?php endif; ?>
+    <div class="pair">
+        <a class="fig" href="<?= e(url('/money?type=income')) ?>"><span>Money in</span><strong class="pos"><?= e(money((int) $totals['income'], false)) ?></strong></a>
+        <a class="fig" href="<?= e(url('/money?type=expense')) ?>"><span>Money out</span><strong><?= e(money((int) $totals['expense'], false)) ?></strong></a>
     </div>
-    <div class="stat">
-        <span class="stat-label">Balance · <?= e(date('M')) ?></span>
-        <span class="stat-value <?= $net >= 0 ? 'pos' : 'neg' ?>"><?= e(money($net)) ?></span>
-    </div>
-    <div class="stat">
-        <span class="stat-label">Spent today</span>
-        <span class="stat-value"><?= e(money($spentToday)) ?></span>
-    </div>
+    <?php if ($limit): ?>
+        <a class="card meter" href="<?= e(url('/budgets')) ?>">
+            <span class="meter-top"><span class="t">Budget</span><span class="s"><?= $used > 100 ? e(money((int) $budget['spent'] - $limit)) . ' over' : e(money($limit - (int) $budget['spent'])) . ' left' ?></span></span>
+            <span class="bar <?= $used > 100 ? 'over' : ($used >= 80 ? 'warn' : '') ?>"><span style="width:<?= round(min(100, $used), 1) ?>%"></span></span>
+        </a>
+    <?php endif; ?>
 </section>
 
-<?php if ($accounts): ?>
-    <section class="card">
-        <div class="card-head">
-            <h2>Loans, cards &amp; investments</h2>
-            <a href="<?= e(url('/accounts')) ?>" class="link">Accounts →</a>
-        </div>
-        <div class="mini-stats">
-            <span><span class="muted small">You owe</span><strong class="neg"><?= e(money($accTotals['owe'])) ?></strong></span>
-            <span><span class="muted small">Owed to you</span><strong class="pos"><?= e(money($accTotals['owed'])) ?></strong></span>
-            <span><span class="muted small">In business</span><strong><?= e(money($accTotals['invested'])) ?></strong></span>
-            <span><span class="muted small">Net position</span><strong class="<?= $accTotals['net'] >= 0 ? 'pos' : 'neg' ?>"><?= e(money($accTotals['net'])) ?></strong></span>
-        </div>
-        <?php if ($dues): ?>
-            <h3 class="sub-head">Due this week</h3>
-            <?php include ROOT . '/views/_dues.php'; ?>
-        <?php endif; ?>
+<?php if ($coming): ?>
+    <section class="sec">
+        <div class="sec-head"><h2>Coming up this week</h2></div>
+        <?php include ROOT . '/views/_coming.php'; ?>
     </section>
 <?php endif; ?>
 
-<div class="grid-2">
-    <section class="card">
-        <div class="card-head">
-            <h2>Today's tasks</h2>
-            <a href="<?= e(url('/tasks')) ?>" class="link">All tasks →</a>
-        </div>
-        <form method="post" class="inline-form">
-            <?= csrf_field() ?>
-            <input type="hidden" name="action" value="quick_task">
-            <input type="text" name="title" placeholder="Add a task for today…" maxlength="200" required aria-label="New task">
-            <button type="submit" class="btn">Add</button>
-        </form>
-        <?php if ($tasks): ?>
-            <ul class="task-list">
-                <?php foreach ($tasks as $task) { include ROOT . '/views/_task.php'; } ?>
-            </ul>
-        <?php else: ?>
-            <p class="empty">Nothing left for today<?= $doneToday ? ' — ' . $doneToday . ' done 🎉' : '.' ?></p>
-        <?php endif; ?>
-        <?php if ($tasks && $doneToday): ?>
-            <p class="muted small"><?= (int) $doneToday ?> completed today.</p>
-        <?php endif; ?>
-    </section>
-
-    <section class="card">
-        <div class="card-head">
-            <h2>Quick add money</h2>
-            <a href="<?= e(url('/money')) ?>" class="link">All entries →</a>
-        </div>
-        <form method="post" class="stack-form">
-            <?= csrf_field() ?>
-            <input type="hidden" name="action" value="quick_expense">
-            <div class="form-row">
-                <label>Amount
-                    <input type="text" name="amount" inputmode="decimal" placeholder="0.00" required autocomplete="off">
-                </label>
-                <label>Category
-                    <?php include ROOT . '/views/_category_select.php'; ?>
-                </label>
-            </div>
-            <label><span>Note <span class="muted">(optional)</span></span>
-                <input type="text" name="note" maxlength="200" placeholder="e.g. Lunch, bus fare">
-            </label>
-            <button type="submit" class="btn btn-primary">Save for today</button>
-        </form>
-
-        <?php if ($recent): ?>
-            <h3 class="sub-head">Recent</h3>
-            <ul class="tx-list compact">
-                <?php foreach ($recent as $t): ?>
-                    <li>
-                        <span class="dot" style="background: <?= e($t['color'] ?? '#9ca3af') ?>"></span>
-                        <span class="tx-main">
-                            <span><?= e($t['note'] ?: ($t['category'] ?? 'Uncategorised')) ?></span>
-                            <span class="muted small"><?= e(nice_date($t['tx_date'])) ?><?= $t['note'] && $t['category'] ? ' · ' . e($t['category']) : '' ?></span>
-                        </span>
-                        <span class="amount <?= $t['type'] === 'income' ? 'pos' : 'neg' ?>"><?= $t['type'] === 'income' ? '+' : '−' ?><?= e(money((int) $t['amount_cents'], false)) ?></span>
-                    </li>
-                <?php endforeach; ?>
-            </ul>
-        <?php endif; ?>
-    </section>
-</div>
-
-<section class="card">
-    <div class="card-head">
-        <h2>Spending this month</h2>
-        <a href="<?= e(url('/budgets')) ?>" class="link">Set budgets →</a>
-    </div>
-    <?php if ($byCategory): ?>
-        <ul class="bars">
-            <?php foreach ($byCategory as $r):
-                $spent = (int) $r['spent'];
-                $limit = (int) $r['limit_cents'];
-                $pct = $limit ? $spent / $limit * 100 : 0;
-                $state = !$limit ? '' : ($pct >= 100 ? 'over' : ($pct >= 80 ? 'warn' : 'ok'));
-                $width = $limit ? min(100, $pct) : $spent / $maxSpent * 100;
-            ?>
-                <li class="bar-row <?= $state ?>">
-                    <div class="bar-label">
-                        <span><span class="dot" style="background: <?= e($r['color']) ?>"></span><?= e($r['name']) ?></span>
-                        <span class="muted small">
-                            <?= e(money($spent)) ?><?= $limit ? ' of ' . e(money($limit)) . ' · ' . round($pct) . '%' : '' ?>
-                        </span>
-                    </div>
-                    <div class="bar"><span style="width: <?= round($width, 1) ?>%; <?= $limit ? '' : 'background:' . e($r['color']) ?>"></span></div>
-                </li>
-            <?php endforeach; ?>
-        </ul>
+<section class="sec">
+    <div class="sec-head"><h2>Today's tasks</h2><a href="<?= e(url('/tasks')) ?>">See all</a></div>
+    <?php if ($tasks): ?>
+        <ul class="list"><?php foreach ($tasks as $task) { include ROOT . '/views/_task.php'; } ?></ul>
     <?php else: ?>
-        <p class="empty">No spending recorded this month yet.</p>
+        <p class="empty"><?= $doneToday ? 'All done for today.' : 'Nothing to do today.' ?></p>
+    <?php endif; ?>
+</section>
+
+<?php if ($accounts || $ridesProfit !== null || $bookings): ?>
+    <section class="sec">
+        <div class="sec-head"><h2>Your money elsewhere</h2></div>
+        <div class="pair">
+            <?php if ($accounts): ?>
+                <a class="fig" href="<?= e(url('/accounts')) ?>"><span>You owe</span><strong><?= e(money($accTotals['owe'], false)) ?></strong></a>
+                <a class="fig" href="<?= e(url('/accounts')) ?>"><span>Owed to you</span><strong><?= e(money($accTotals['owed'], false)) ?></strong></a>
+            <?php endif; ?>
+            <?php if ($ridesProfit !== null): ?>
+                <a class="fig" href="<?= e(url('/rides')) ?>"><span>Rides, <?= e(date('M')) ?></span><strong><?= e(money((int) $ridesProfit, false)) ?></strong></a>
+            <?php endif; ?>
+            <?php if ($bookings): ?>
+                <a class="fig" href="<?= e(url('/camping')) ?>"><span>Camping, <?= e(date('M')) ?></span><strong><?= e(money($camp['profit'], false)) ?></strong></a>
+            <?php endif; ?>
+        </div>
+    </section>
+<?php endif; ?>
+
+<section class="sec">
+    <div class="sec-head"><h2>Recent</h2><a href="<?= e(url('/money')) ?>">See all</a></div>
+    <?php if ($recent): $showDate = true; ?>
+        <ul class="list"><?php foreach ($recent as $t) { $href = '/money?month=' . substr($t['tx_date'], 0, 7) . '&edit=' . (int) $t['id']; include ROOT . '/views/_tx.php'; } ?></ul>
+    <?php else: ?>
+        <p class="empty">Tap + to add your first expense or income.</p>
     <?php endif; ?>
 </section>

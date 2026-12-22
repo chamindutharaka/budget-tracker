@@ -74,6 +74,17 @@ if ($type === 'rides') {
     send_csv("rides-$stamp.csv", ['Date', 'App', 'Earned', 'Commission', 'Fuel', 'Other costs', 'Profit', 'Trips', 'Km', 'Hours', 'Note'], $rows);
 }
 
+if ($type === 'camping') {
+    $rows = q(
+        "SELECT e.entry_date, COALESCE(b.customer, 'General'), COALESCE(b.package, ''), COALESCE(b.start_date, ''), CASE e.kind WHEN 'payment' THEN 'Payment' ELSE 'Cost' END,
+                e.label, printf('%.2f', e.amount_cents / 100.0), COALESCE(e.note, '')
+         FROM camp_entries e LEFT JOIN camp_bookings b ON b.id = e.booking_id WHERE e.user_id = ? ORDER BY e.entry_date, e.id",
+        [uid()]
+    );
+    $rows->setFetchMode(PDO::FETCH_NUM);
+    send_csv("camping-$stamp.csv", ['Date', 'Customer', 'Trip / gear', 'Camp date', 'Type', 'For', 'Amount', 'Note'], $rows);
+}
+
 if ($type === 'db') {
     // Make a consistent snapshot, then stream it.
     $tmp = snapshot_db(db(), 'download');

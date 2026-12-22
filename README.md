@@ -1,10 +1,10 @@
 # My Planner
 
 A lightweight personal web app for **daily tasks** and **budgeting**.
-It's plain PHP 8 with a single SQLite file, so it needs no database server, no build step and no Composer. It runs on any cPanel or Hostinger shared hosting plan.
+It's built for phones first, and it's plain PHP 8 with a single SQLite file, so it needs no database server, no build step and no Composer. It runs on any cPanel or Hostinger shared hosting plan.
 
 ## Features
-- **Dashboard:** today's tasks, this month's income, spending and balance, budget bars, and quick-add forms
+- **Home:** what's left this month, payments and camps coming up, today's tasks, and recent entries. The **+** button adds anything from any page
 - **Tasks:** due dates, priority, notes, repeating tasks (daily, weekly, monthly), and Today, Upcoming, All and Done views
 - **Money:** income and expenses by category, month-by-month view, edit and delete, and a 6-month trend
 - **Budgets:** a monthly limit per category (amber at 80%, red when over), "copy last month", and category management
@@ -17,6 +17,7 @@ It's plain PHP 8 with a single SQLite file, so it needs no database server, no b
   - **Business investments:** capital put in, profit received, current value and overall gain
   - Due and overdue payments appear on the dashboard, and any entry can also be copied into Money
 - **Rides:** Uber / PickMe days with earnings, commission, fuel and costs, real profit, and profit per hour and per km
+- **Camping:** bookings with dates, price, advance and balance to collect, costs per booking, general business costs, and monthly profit. Advances always go into Money; other payments and costs do unless you untick it
 - **Settings:** change your password and currency label, CSV export, and a one-click full database backup
 - **Phone-friendly:** bottom tab bar, dark mode, and you can add it to your home screen
 - **Security:** hashed passwords, CSRF protection, a lockout after 5 failed logins, and a private database folder
@@ -76,8 +77,9 @@ Each Hostinger deploy deletes files that aren't in the repository, so your recor
    `/home/USER/domains/yourdomain.com/planner-data`
 3. Upload the backup into it and rename it to `app.db`. The app finds this folder by itself.
 4. **Websites → Manage site → Advanced → Git → Connect with GitHub**, and choose the repository and branch `main`.
-5. Change the **root directory** to the subdomain's folder (for example `public_html/app`), never `public_html` itself,
-   because other files in the chosen folder are deleted. Click **Deploy**.
+5. Set the **root directory** to the folder that holds only this app, because other files in it are deleted.
+   If the subdomain is its own website in Hostinger, that's `public_html`. If it shares a website, it's the subfolder,
+   for example `public_html/app`. Click **Deploy**.
 6. Log in, check your records, and check that Settings says "separate from the code".
 
 **One-time setup on cPanel**

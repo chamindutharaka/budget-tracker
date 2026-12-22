@@ -106,8 +106,8 @@ if (isset($_GET['edit'])) {
     $editing = q('SELECT * FROM transactions WHERE id = ? AND user_id = ?', [(int) $_GET['edit'], uid()])->fetch() ?: null;
 }
 
-$expenseCats = categories('expense');
-$incomeCats  = categories('income');
+$expenseCats = categories_by_use('expense');
+$incomeCats  = categories_by_use('income');
 $defaultDate = ($month === date('Y-m')) ? today() : $month . '-01';
 
 render('money', compact('month', 'filter', 'byDate', 'totals', 'trend', 'editing', 'expenseCats', 'incomeCats', 'defaultDate'), 'Money');

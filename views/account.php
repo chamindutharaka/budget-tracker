@@ -12,35 +12,30 @@ $val = function (string $f) use ($form, $moneyField) {
     }
 };
 ?>
-<div class="page-head">
-    <div>
-        <a class="link small" href="<?= e(url('/accounts')) ?>">← Accounts</a>
-        <h1><?= e($account ? $account['name'] : 'New ' . strtolower($info['label'])) ?></h1>
-        <?php if ($account): ?>
-            <p class="muted">
-                <?= e($info['label']) ?><?= $account['party'] && $account['party'] !== $account['name'] ? ' · ' . e($account['party']) : '' ?>
-                <?= $account['reference'] ? ' · ' . ($kind === 'card' ? '•••• ' : '#') . e($account['reference']) : '' ?>
-                <?= rate_label($account) ? ' · ' . e(rate_label($account)) : '' ?>
-                <?php if ($account['is_closed']): ?><span class="pill">Closed</span><?php endif; ?>
-            </p>
-        <?php else: ?>
-            <p class="muted"><?= e($info['hint']) ?></p>
-        <?php endif; ?>
+<header class="head">
+    <div class="head-start">
+        <a class="round" href="<?= e(url($account && $editing ? '/account?id=' . (int) $account['id'] : '/accounts')) ?>" aria-label="Back"><?= icon('back') ?></a>
+        <div>
+            <h1><?= e($account ? $account['name'] : 'New ' . strtolower($info['label'])) ?></h1>
+            <?php if ($account): ?><p class="muted small"><?= e(implode(' · ', array_filter([
+                $info['label'], $account['party'] !== $account['name'] ? $account['party'] : null,
+                $account['reference'] ? ($kind === 'card' ? 'ends ' : 'no. ') . $account['reference'] : null,
+                rate_label($account) ?: null, $account['is_closed'] ? 'Settled' : null,
+            ]))) ?></p><?php endif; ?>
+        </div>
     </div>
-    <?php if ($account && !$editing): ?>
-        <a class="btn btn-small" href="<?= e(url('/account?id=' . (int) $account['id'] . '&edit=1')) ?>">Edit details</a>
-    <?php endif; ?>
-</div>
+    <?php if ($account && !$editing): ?><a class="link-btn" href="<?= e(url('/account?id=' . (int) $account['id'] . '&edit=1')) ?>">Edit</a><?php endif; ?>
+</header>
 
 <?php if ($editing): ?>
-    <section class="card form-card">
-        <form method="post" action="<?= e(url('/account' . ($account ? '?id=' . (int) $account['id'] : ''))) ?>" class="stack-form">
+    <section>
+        <form method="post" action="<?= e(url('/account' . ($account ? '?id=' . (int) $account['id'] : ''))) ?>" class="card form">
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="<?= $account ? 'update' : 'create' ?>">
             <input type="hidden" name="kind" value="<?= e($kind) ?>">
             <?php if ($account): ?><input type="hidden" name="id" value="<?= (int) $account['id'] ?>"><?php endif; ?>
 
-            <div class="form-row">
+            <div class="two">
                 <label><span>Name <?= $isPerson ? '<span class="muted">(optional, e.g. "Bike loan")</span>' : '' ?></span>
                     <input type="text" name="name" value="<?= e($form['name']) ?>" maxlength="80" <?= $isPerson ? '' : 'required' ?>
                            placeholder="<?= e(['loan' => 'e.g. Personal loan', 'pawn' => 'e.g. Gold chain', 'card' => 'e.g. Visa card', 'lent' => '', 'friend' => '', 'investment' => 'e.g. Grocery shop'][$kind]) ?>" autofocus>
@@ -51,15 +46,11 @@ $val = function (string $f) use ($form, $moneyField) {
             </div>
 
             <?php if (!$account): ?>
-                <div class="form-row">
-                    <label><?= e(opening_label($kind)) ?>
-                        <input type="text" name="opening" inputmode="decimal" placeholder="0.00" autocomplete="off">
-                    </label>
-                    <div class="hint-box small muted">
-                        <?= $kind === 'loan' ? 'Took the loan a while ago? Enter what you still owe today.' : ($kind === 'card' ? 'What you owe on the card right now.' : 'You can add more entries later.') ?>
-                    </div>
-                </div>
-                <label class="check-label">
+                <label><?= e(opening_label($kind)) ?>
+                    <input type="text" class="amount" name="opening" inputmode="decimal" placeholder="0" autocomplete="off">
+                </label>
+                <?php if (in_array($kind, ['loan', 'card'], true)): ?><p class="hint"><?= $kind === 'loan' ? 'Took the loan a while ago? Enter what you still owe today.' : 'What you owe on the card right now.' ?></p><?php endif; ?>
+                <label class="check">
                     <input type="checkbox" name="opening_to_money" value="1" <?= in_array($kind, ['lent', 'investment'], true) ? 'checked' : '' ?>>
                     <span>Also add this to Money <span class="muted">(as <?= in_array($kind, ['lent', 'investment'], true) ? 'an expense' : 'income' ?> on that date)</span></span>
                 </label>
@@ -67,13 +58,15 @@ $val = function (string $f) use ($form, $moneyField) {
 
             <?php
             $rest = array_diff_key($fields, ['party' => 1]);
-            $chunks = array_chunk($rest, 2, true);
+            // Rate and gold items need a full line; everything else sits two to a row.
+            $wide = ['interest_rate', 'details'];
+            $chunks = array_merge(array_chunk(array_diff_key($rest, array_flip($wide)), 2, true), array_chunk(array_intersect_key($rest, array_flip($wide)), 1, true));
             foreach ($chunks as $chunk): ?>
-                <div class="form-row">
+                <div class="<?= count($chunk) > 1 ? 'two' : 'field' ?>">
                     <?php foreach ($chunk as $f => $label): ?>
                         <label><?= e($label) ?>
                             <?php if ($f === 'interest_rate'): ?>
-                                <span class="inline-form no-gap">
+                                <span class="with-btn">
                                     <input type="text" name="interest_rate" inputmode="decimal" value="<?= e($val($f)) ?>" placeholder="<?= $kind === 'pawn' ? 'e.g. 2' : 'e.g. 14' ?>" autocomplete="off">
                                     <select name="rate_period" aria-label="Rate period">
                                         <option value="year" <?= $form['rate_period'] === 'year' ? 'selected' : '' ?>>% / year</option>
@@ -85,7 +78,7 @@ $val = function (string $f) use ($form, $moneyField) {
                             <?php elseif ($f === 'due_day'): ?>
                                 <input type="number" name="due_day" min="1" max="31" value="<?= e($val($f)) ?>" placeholder="e.g. 25">
                             <?php elseif (in_array($f, ['credit_limit', 'installment', 'current_value'], true)): ?>
-                                <input type="text" name="<?= e($f) ?>" inputmode="decimal" value="<?= e($val($f)) ?>" placeholder="0.00" autocomplete="off">
+                                <input type="text" name="<?= e($f) ?>" inputmode="decimal" value="<?= e($val($f)) ?>" placeholder="0" autocomplete="off">
                             <?php elseif ($f === 'reference' && $kind === 'card'): ?>
                                 <input type="text" name="reference" value="<?= e($val($f)) ?>" inputmode="numeric" pattern="\d{4}" maxlength="4" autocomplete="off">
                             <?php else: ?>
@@ -99,10 +92,7 @@ $val = function (string $f) use ($form, $moneyField) {
             <label><span>Notes <span class="muted">(optional)</span></span>
                 <textarea name="notes" rows="2" maxlength="2000"><?= e($form['notes']) ?></textarea>
             </label>
-            <div class="btn-row">
-                <button type="submit" class="btn btn-primary"><?= $account ? 'Save details' : 'Add ' . strtolower($info['label']) ?></button>
-                <a class="btn" href="<?= e(url($account ? '/account?id=' . (int) $account['id'] : '/accounts')) ?>">Cancel</a>
-            </div>
+            <button type="submit" class="btn btn-primary"><?= $account ? 'Save' : 'Add ' . strtolower($info['label']) ?></button>
         </form>
     </section>
 <?php else:
@@ -177,104 +167,94 @@ $val = function (string $f) use ($form, $moneyField) {
         'pawn' => 'Paying only interest to renew? Use “Interest paid” — the principal stays the same. Interest is an estimate; your pawn receipt is the final word.',
         'card' => 'Card purchases go to Money as spending; card payments don\'t by default, so nothing is counted twice.',
         'lent' => 'Money going out and coming back is added to Money by default.',
-        'investment' => 'Update “Current value” under Edit details now and then to see your real gain.',
+        'investment' => 'Update “Current value” under Edit now and then to see your real gain.',
     ];
     $firstKind = array_key_first($entryKinds);
+    $first = array_shift($stats);
+    if ($a['start_date']) $stats[] = ['Since', nice_date($a['start_date']), ''];
+    if ($a['details']) $stats[] = ['Gold items', $a['details'], ''];
+    $post = e(url('/account?id=' . (int) $a['id']));
 ?>
-    <section class="stats acc-stats">
-        <?php foreach ($stats as [$label, $value, $cls]): ?>
-            <div class="stat"><span class="stat-label"><?= e($label) ?></span><span class="stat-value <?= e($cls) ?>"><?= e($value) ?></span></div>
-        <?php endforeach; ?>
-    </section>
-
-    <?php if ($a['details'] || $a['notes'] || $a['start_date']): ?>
-        <p class="muted small acc-notes">
-            <?= $a['start_date'] ? 'Since ' . e(nice_date($a['start_date'])) : '' ?>
-            <?= $a['details'] ? ' · ' . e($a['details']) : '' ?>
-            <?= $a['notes'] ? '<br>' . nl2br(e($a['notes'])) : '' ?>
-        </p>
-    <?php endif; ?>
-
-    <div class="grid-2 tasks-layout">
-        <section class="card">
-            <h2>Add entry</h2>
-            <form method="post" action="<?= e(url('/account?id=' . (int) $a['id'])) ?>" class="stack-form" data-entry-form>
-                <?= csrf_field() ?>
-                <input type="hidden" name="action" value="add_entry">
-                <fieldset class="seg">
-                    <legend class="sr-only">Type</legend>
-                    <?php foreach ($entryKinds as $ek => [$label, $dir, $default]): ?>
-                        <label>
-                            <input type="radio" name="entry_kind" value="<?= e($ek) ?>" data-money="<?= $default ? '1' : '0' ?>" <?= $ek === $firstKind ? 'checked' : '' ?>>
-                            <span><?= e($label) ?></span>
-                        </label>
-                    <?php endforeach; ?>
-                </fieldset>
-                <div class="form-row">
-                    <label>Amount
-                        <input type="text" name="amount" inputmode="decimal" placeholder="0.00" required autocomplete="off"
-                               value="<?= in_array($kind, ['loan', 'card'], true) && $a['installment_cents'] && $firstKind === 'reduce' ? e(money_input((int) $a['installment_cents'])) : '' ?>">
-                    </label>
-                    <label>Date
-                        <input type="date" name="entry_date" value="<?= e(today()) ?>" required>
-                    </label>
-                </div>
-                <label><span>Note <span class="muted">(optional)</span></span>
-                    <input type="text" name="note" maxlength="200">
-                </label>
-                <label class="check-label">
-                    <input type="checkbox" name="to_money" value="1" <?= $entryKinds[$firstKind][2] ? 'checked' : '' ?>>
-                    <span>Also add to Money <span class="muted">(counts in monthly income / expenses)</span></span>
-                </label>
-                <button type="submit" class="btn btn-primary">Save entry</button>
-                <p class="muted small"><?= e($tips[$kind]) ?></p>
-            </form>
-        </section>
-
-        <section class="card">
-            <h2>History</h2>
-            <?php if ($entries): ?>
-                <ul class="tx-list">
-                    <?php foreach ($entries as $en):
-                        $label = $en['note'] === 'Opening amount' ? 'Opening amount' : ($entryKinds[$en['kind']][0] ?? $en['kind']);
-                        $sign = in_array($en['kind'], ['add', 'charge'], true) ? '+' : ($en['kind'] === 'reduce' ? '−' : '');
-                    ?>
-                        <li>
-                            <span class="tx-main">
-                                <span><?= e($label) ?><?= $en['transaction_id'] ? ' <span class="pill" title="Also recorded in Money">in Money</span>' : '' ?></span>
-                                <span class="muted small"><?= e(nice_date($en['entry_date'])) ?><?= $en['note'] && $en['note'] !== 'Opening amount' ? ' · ' . e($en['note']) : '' ?></span>
-                            </span>
-                            <span class="amount-col">
-                                <span class="amount"><?= $sign ?><?= e(money((int) $en['amount_cents'], false)) ?></span>
-                                <span class="muted small">bal. <?= e(money((int) $en['running'], false)) ?></span>
-                            </span>
-                            <form method="post" action="<?= e(url('/account?id=' . (int) $a['id'])) ?>" data-confirm="Delete this entry?<?= $en['transaction_id'] ? ' Its copy in Money will be deleted too.' : '' ?>">
-                                <?= csrf_field() ?>
-                                <input type="hidden" name="action" value="delete_entry">
-                                <input type="hidden" name="entry_id" value="<?= (int) $en['id'] ?>">
-                                <button type="submit" class="icon-btn danger" aria-label="Delete entry">Delete</button>
-                            </form>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
-            <?php else: ?>
-                <p class="empty">No entries yet.</p>
-            <?php endif; ?>
-        </section>
-    </div>
-
-    <section class="card danger-zone">
-        <div class="btn-row">
-            <form method="post" action="<?= e(url('/account?id=' . (int) $a['id'])) ?>">
-                <?= csrf_field() ?>
-                <input type="hidden" name="action" value="<?= $a['is_closed'] ? 'reopen' : 'close' ?>">
-                <button type="submit" class="btn btn-small"><?= $a['is_closed'] ? 'Reopen' : ($kind === 'pawn' ? 'Mark as redeemed' : ($kind === 'investment' ? 'Mark as ended' : 'Mark as settled / closed')) ?></button>
-            </form>
-            <form method="post" action="<?= e(url('/account?id=' . (int) $a['id'])) ?>" data-confirm="Delete “<?= e($a['name']) ?>” and its whole history? Entries already copied into Money will stay there.">
-                <?= csrf_field() ?>
-                <input type="hidden" name="action" value="delete">
-                <button type="submit" class="btn btn-small danger">Delete</button>
-            </form>
+    <section class="sec">
+        <div class="hero">
+            <p class="label"><?= e($first[0]) ?></p>
+            <p class="big"><?= money_big($kind === 'investment' ? $a['balance'] : $bal) ?></p>
+        </div>
+        <div class="actions">
+            <?php foreach (array_slice($entryKinds, 0, 2, true) as $ek => [$label]): ?>
+                <button type="button" class="btn <?= $ek === $firstKind ? 'btn-primary' : '' ?>" data-sheet="entry-sheet" data-kind="<?= e($ek) ?>"><?= e($label) ?></button>
+            <?php endforeach; ?>
         </div>
     </section>
+
+    <?php if ($stats || $a['notes']): ?>
+        <section class="card">
+            <dl class="facts">
+                <?php foreach ($stats as [$label, $value, $cls]): ?><div><dt><?= e($label) ?></dt><dd class="<?= $cls === 'neg' ? 'neg' : '' ?>"><?= e($value) ?></dd></div><?php endforeach; ?>
+                <?php if ($a['notes']): ?><div><dt>Notes</dt><dd><?= nl2br(e($a['notes'])) ?></dd></div><?php endif; ?>
+            </dl>
+        </section>
+    <?php endif; ?>
+
+    <section class="sec">
+        <div class="sec-head"><h2>History</h2></div>
+        <?php if ($entries): ?>
+            <ul class="list">
+                <?php foreach ($entries as $en):
+                    $label = $en['note'] === 'Opening amount' ? 'Opening amount' : ($entryKinds[$en['kind']][0] ?? $en['kind']);
+                    $sign = in_array($en['kind'], ['add', 'charge'], true) ? '+' : ($en['kind'] === 'reduce' ? '−' : '');
+                ?>
+                    <li>
+                        <div class="row">
+                            <span class="row-main"><span class="t"><?= e($label) ?></span><span class="s"><?= e(nice_date($en['entry_date'])) ?><?= $en['note'] && $en['note'] !== 'Opening amount' ? ' · ' . e($en['note']) : '' ?></span></span>
+                            <span class="row-end"><span class="amt"><?= $sign ?><?= e(money((int) $en['amount_cents'], false)) ?></span><span class="s"><?= e(money((int) $en['running'], false)) ?></span></span>
+                        </div>
+                        <form method="post" action="<?= $post ?>" data-confirm="Delete this entry?<?= $en['transaction_id'] ? ' Its copy in Money will be deleted too.' : '' ?>">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="action" value="delete_entry">
+                            <input type="hidden" name="entry_id" value="<?= (int) $en['id'] ?>">
+                            <button type="submit" class="round plain" aria-label="Delete <?= e($label) ?>"><?= icon('trash') ?></button>
+                        </form>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php else: ?>
+            <p class="empty">No entries yet.</p>
+        <?php endif; ?>
+    </section>
+
+    <section class="actions">
+        <form method="post" action="<?= $post ?>">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="<?= $a['is_closed'] ? 'reopen' : 'close' ?>">
+            <button type="submit" class="btn"><?= $a['is_closed'] ? 'Reopen' : ($kind === 'pawn' ? 'Mark redeemed' : ($kind === 'investment' ? 'Mark ended' : 'Mark settled')) ?></button>
+        </form>
+        <form method="post" action="<?= $post ?>" data-confirm="Delete “<?= e($a['name']) ?>” and its whole history? Entries already copied into Money will stay there.">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="delete">
+            <button type="submit" class="btn btn-danger">Delete</button>
+        </form>
+    </section>
+
+    <?php sheet_open('entry-sheet', 'Add entry'); ?>
+        <form method="post" action="<?= $post ?>" class="form" data-entry-form>
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="add_entry">
+            <div class="chips" role="radiogroup" aria-label="Type">
+                <?php foreach ($entryKinds as $ek => [$label, $dir, $default]): ?>
+                    <label><input type="radio" name="entry_kind" value="<?= e($ek) ?>" data-money="<?= $default ? '1' : '0' ?>" <?= $ek === $firstKind ? 'checked' : '' ?>><span><?= e($label) ?></span></label>
+                <?php endforeach; ?>
+            </div>
+            <label>Amount
+                <input type="text" class="amount" name="amount" inputmode="decimal" placeholder="0" required autocomplete="off" autofocus value="<?= $kind === 'loan' && $a['installment_cents'] ? e(money_input((int) $a['installment_cents'])) : '' ?>">
+            </label>
+            <div class="two">
+                <label>Date <input type="date" name="entry_date" value="<?= e(today()) ?>" required></label>
+                <label>Note <input type="text" name="note" maxlength="200" placeholder="Optional"></label>
+            </div>
+            <label class="check"><input type="checkbox" name="to_money" value="1" <?= $entryKinds[$firstKind][2] ? 'checked' : '' ?>><span>Also add to Money</span></label>
+            <button type="submit" class="btn btn-primary">Save</button>
+            <p class="hint"><?= e($tips[$kind]) ?></p>
+        </form>
+    <?php sheet_close(); ?>
 <?php endif; ?>

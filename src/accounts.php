@@ -72,7 +72,7 @@ function get_or_create_category(string $name, string $type): int
     if ($id) {
         return (int) $id;
     }
-    $colors = ['Paid back to friends' => '#ea580c', 'Ride income' => '#16a34a', 'Ride fuel & costs' => '#f97316', 'Loan & pawn payments' => '#dc2626', 'Credit card spending' => '#e11d48', 'Credit card payments' => '#be123c',
+    $colors = ['Camping income' => '#15803d', 'Camping costs' => '#a16207', 'Paid back to friends' => '#ea580c', 'Ride income' => '#16a34a', 'Ride fuel & costs' => '#f97316', 'Loan & pawn payments' => '#dc2626', 'Credit card spending' => '#e11d48', 'Credit card payments' => '#be123c',
                'Money lent' => '#7c3aed', 'Business investment' => '#0369a1', 'Borrowed money' => '#a16207',
                'Repayments received' => '#7c3aed', 'Business returns' => '#0369a1'];
     q('INSERT INTO categories (user_id, name, type, color) VALUES (?, ?, ?, ?)', [uid(), $name, $type, $colors[$name] ?? '#6b7280']);
@@ -118,7 +118,7 @@ function load_accounts(bool $includeClosed = true, ?int $onlyId = null): array
     $needEntries = array_filter($rows, fn($a) => in_array($a['kind'], ['pawn', 'lent'], true) && (float) $a['interest_rate'] > 0);
     $entriesBy = [];
     if ($needEntries) {
-        $ids = array_map(fn($a) => (int) $a['id'], $needEntries);
+        $ids = array_values(array_map(fn($a) => (int) $a['id'], $needEntries)); // PDO needs keys 0,1,2…
         $in = implode(',', array_fill(0, count($ids), '?'));
         foreach (q("SELECT * FROM account_entries WHERE account_id IN ($in) ORDER BY entry_date, id", $ids)->fetchAll() as $e) {
             $entriesBy[$e['account_id']][] = $e;
