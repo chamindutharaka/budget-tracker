@@ -59,32 +59,37 @@ In cPanel **Cron Jobs** (or Hostinger **Advanced → Cron Jobs**), add a job tha
 ```
 php /home/USER/budget-app/scripts/backup.php
 ```
+(use the folder your app is in, e.g. `/home/USER/domains/yourdomain.com/public_html/app/scripts/backup.php`)
 It keeps the latest 30 copies in `backups/`, next to the database (`data/backups/` by default). You can also download a backup any time from **Settings → Download full backup**.
 
-**To restore:** upload a backup `.db` file over `data/app.db`.
+**To restore:** upload a backup `.db` file as `app.db` in the folder shown in Settings.
 
 ## Updating with git (recommended)
 Your code lives in a **private** GitHub repository, and your host pulls it. The database, backups and
 `config.local.php` are in `.gitignore`, so your records never go to GitHub.
 
-**One-time setup**
-1. Create an empty **private** repository on GitHub, then connect and push this folder:
-   ```
-   git remote add origin git@github.com:YOUR_NAME/planner.git
-   git push -u origin main
-   ```
-2. In the live app, use **Settings → Download full backup**. Keep that file safe.
-3. Connect the repository in your host's Git page (branch `main`), deploying to the app's folder.
-   - Hostinger: **Advanced → Git**. If the folder already has files, move them out first; don't delete them.
-   - cPanel: **Git Version Control → Create**, then point the subdomain at the new folder's `public`.
-4. Keep the database outside the code folder. Create a folder such as `planner-data` outside `public_html`,
-   upload your backup there as `app.db`, and create `config.local.php` next to `config.php` on the server:
-   ```php
-   <?php
-   return ['db_path' => '/home/USER/planner-data/app.db'];
-   ```
-   Do this straight after step 3. Until it is done the site shows the first-time setup page.
-5. Log in and check your records are there before removing the old files.
+**One-time setup on Hostinger**
+
+Each Hostinger deploy deletes files that aren't in the repository, so your records must live outside the app folder.
+1. In the live app: **Settings → Download full backup**. Keep the file.
+2. In File Manager, create a folder named exactly `planner-data` next to (not inside) `public_html`:
+   `/home/USER/domains/yourdomain.com/planner-data`
+3. Upload the backup into it and rename it to `app.db`. The app finds this folder by itself.
+4. **Websites → Manage site → Advanced → Git → Connect with GitHub**, and choose the repository and branch `main`.
+5. Change the **root directory** to the subdomain's folder (for example `public_html/app`), never `public_html` itself,
+   because other files in the chosen folder are deleted. Click **Deploy**.
+6. Log in, check your records, and check that Settings says "separate from the code".
+
+**One-time setup on cPanel**
+
+Create `/home/USER/planner-data` with your backup in it as `app.db`, clone the repository with
+**Git Version Control → Create**, and point the subdomain at the clone's `public` folder.
+
+Per-server settings can go in `planner-data/config.local.php`:
+```php
+<?php
+return ['currency' => 'LKR'];
+```
 
 **Every update after that**
 ```
@@ -103,7 +108,7 @@ If a page looks wrong right after a deploy, wait a few seconds and refresh.
 3. Open the site. Database changes are applied automatically on the first visit, and your existing data stays as it is.
 
 ## Settings
-Edit `config.php` (or put just the values you want to change in `config.local.php` on the server):
+Edit `config.php` (or put just the values you want to change in `planner-data/config.local.php` on the server):
 - `app_name`: the title shown in the header
 - `timezone`: sets what "today" means (default `Asia/Colombo`)
 - `currency`: the default label (you can also change it in Settings)

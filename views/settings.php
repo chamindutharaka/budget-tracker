@@ -33,6 +33,7 @@
     <section class="card">
         <h2>Your data</h2>
         <p class="muted"><?= (int) $stats['tasks'] ?> tasks · <?= (int) $stats['transactions'] ?> money entries · database <?= e(number_format($stats['db_size'] / 1024, 1)) ?> KB</p>
+        <p class="muted small">Stored in <code><?= e($stats['data_dir']) ?></code><?= $stats['in_app_dir'] ? ' — inside the app folder. Move it out before using git deploys on Hostinger (see README).' : ' — separate from the code, safe from git deploys.' ?></p>
         <div class="btn-col">
             <a class="btn" href="<?= e(url('/export?type=transactions')) ?>">Download money entries (CSV)</a>
             <a class="btn" href="<?= e(url('/export?type=tasks')) ?>">Download tasks (CSV)</a>
@@ -40,6 +41,6 @@
             <a class="btn" href="<?= e(url('/export?type=rides')) ?>">Download rides (CSV)</a>
             <a class="btn" href="<?= e(url('/export?type=db')) ?>">Download full backup (.db)</a>
         </div>
-        <p class="muted small">CSV files open in Excel or Google Sheets. The .db backup can be uploaded back into <code>data/app.db</code> to restore everything.</p>
+        <p class="muted small">CSV files open in Excel or Google Sheets. The .db backup can be uploaded back as <code>app.db</code> in that folder to restore everything.</p>
     </section>
 </div>

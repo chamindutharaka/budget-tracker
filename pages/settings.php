@@ -34,6 +34,8 @@ if (is_post()) {
 $stats = [
     'tasks'        => (int) q('SELECT COUNT(*) FROM tasks WHERE user_id = ?', [uid()])->fetchColumn(),
     'transactions' => (int) q('SELECT COUNT(*) FROM transactions WHERE user_id = ?', [uid()])->fetchColumn(),
+    'data_dir'     => data_dir(),
+    'in_app_dir'   => strpos(data_dir() . '/', ROOT . '/') === 0,
     'db_size'      => is_file(config('db_path')) ? filesize(config('db_path')) : 0,
 ];
 

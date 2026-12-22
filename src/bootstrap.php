@@ -3,14 +3,36 @@ declare(strict_types=1);
 
 define('ROOT', dirname(__DIR__));
 $GLOBALS['CONFIG'] = require ROOT . '/config.php';
-// Optional per-server overrides that git never touches (see README).
-if (is_file(ROOT . '/config.local.php')) {
-    $GLOBALS['CONFIG'] = array_merge($GLOBALS['CONFIG'], require ROOT . '/config.local.php');
+// Git deploys can delete files that aren't in the repository, so a "planner-data" folder
+// above the web folder is used for the database, sessions and backups when it exists.
+$privateDir = find_private_dir(ROOT);
+if ($privateDir !== null) {
+    $GLOBALS['CONFIG']['db_path'] = $privateDir . '/app.db';
 }
+// Optional per-server overrides that git never touches (see README).
+foreach ([ROOT, $privateDir] as $dir) {
+    if ($dir !== null && is_file($dir . '/config.local.php')) {
+        $GLOBALS['CONFIG'] = array_merge($GLOBALS['CONFIG'], require $dir . '/config.local.php');
+    }
+}
+unset($privateDir, $dir);
 
 date_default_timezone_set(config('timezone') ?: 'UTC');
 ini_set('display_errors', '0');
 error_reporting(E_ALL);
+
+/** Nearest "planner-data" folder above the app, ignoring any inside public_html (web-visible). */
+function find_private_dir(string $from): ?string
+{
+    $dir = dirname($from);
+    for ($i = 0; $i < 5 && $dir !== dirname($dir); $i++, $dir = dirname($dir)) {
+        // @: hosts may forbid looking this far up (open_basedir).
+        if (!in_array('public_html', explode('/', $dir), true) && @is_dir($dir . '/planner-data')) {
+            return $dir . '/planner-data';
+        }
+    }
+    return null;
+}
 
 function config(string $key)
 {
@@ -131,7 +153,7 @@ function is_https(): bool
 function start_session(): void
 {
     $lifetime = 60 * 60 * 24 * (int) (config('session_days') ?: 30);
-    $dir = ROOT . '/data/sessions';
+    $dir = data_dir() . '/sessions';
     if (!is_dir($dir)) {
         mkdir($dir, 0750, true);
     }
